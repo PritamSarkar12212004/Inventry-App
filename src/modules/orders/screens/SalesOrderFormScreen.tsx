@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import type { AxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Trash2 } from 'lucide-react-native';
@@ -24,6 +25,12 @@ import { inventoryStyles } from '../../inventory/styles';
 import type { InventoryItem } from '../../inventory/types';
 import { CustomerPickerSheet } from '../components';
 import { useCreateSalesOrder } from '../hooks';
+import { BillingReadinessModal } from '../../settings/components/BillingReadinessModal';
+import { useBusinessSettings } from '../../settings/hooks';
+import {
+  evaluateBillingReadiness,
+  type SetupTargetScreen,
+} from '../../settings/utils/billingReadiness';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SalesOrderForm'>;
 
@@ -46,8 +53,25 @@ export function SalesOrderFormScreen({ navigation }: Props) {
   const [includeGst, setIncludeGst] = useState(false);
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<DraftOrderLine[]>([]);
+  const [readinessModalOpen, setReadinessModalOpen] = useState(false);
 
+  const { data: businessSettings, refetch: refetchBusinessSettings } =
+    useBusinessSettings();
   const { mutate: createOrder, isPending } = useCreateSalesOrder();
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetchBusinessSettings();
+    }, [refetchBusinessSettings]),
+  );
+
+  const billingReadiness = useMemo(
+    () =>
+      evaluateBillingReadiness(businessSettings, {
+        requireGst: includeGst,
+      }),
+    [businessSettings, includeGst],
+  );
 
   const handleSelectCustomer = (cust: {
     customerId: string | null;
@@ -135,16 +159,7 @@ export function SalesOrderFormScreen({ navigation }: Props) {
     };
   }, [lines, includeGst]);
 
-  const handleSubmit = () => {
-    if (!customerName.trim()) {
-      popup.error('Customer Name Required', 'Please enter customer name.');
-      return;
-    }
-    if (lines.length === 0) {
-      popup.error('Add Products', 'Please add at least 1 product.');
-      return;
-    }
-
+  const submitOrder = () => {
     const itemsPayload = [];
     for (const line of lines) {
       const qty = Number(line.qtyText);
@@ -203,6 +218,33 @@ export function SalesOrderFormScreen({ navigation }: Props) {
         },
       },
     );
+  };
+
+  const handleSubmit = () => {
+    if (!customerName.trim()) {
+      popup.error('Customer Name Required', 'Please enter customer name.');
+      return;
+    }
+    if (lines.length === 0) {
+      popup.error('Add Products', 'Please add at least 1 product.');
+      return;
+    }
+
+    if (
+      businessSettings &&
+      (!billingReadiness.canCreateInvoice ||
+        billingReadiness.missingRecommended.length > 0)
+    ) {
+      setReadinessModalOpen(true);
+      return;
+    }
+
+    submitOrder();
+  };
+
+  const handleSetupNavigation = (target: SetupTargetScreen) => {
+    setReadinessModalOpen(false);
+    navigation.navigate(target);
   };
 
   return (
@@ -375,6 +417,17 @@ export function SalesOrderFormScreen({ navigation }: Props) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <BillingReadinessModal
+        visible={readinessModalOpen}
+        readiness={billingReadiness}
+        onClose={() => setReadinessModalOpen(false)}
+        onSetupNow={handleSetupNavigation}
+        onContinueAnyway={() => {
+          setReadinessModalOpen(false);
+          submitOrder();
+        }}
+      />
     </SafeAreaView>
   );
 }

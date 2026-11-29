@@ -38,6 +38,8 @@ import {
   useInventorySummary,
 } from '../../inventory/hooks';
 import { useInfiniteSalesOrders } from '../../orders/hooks';
+import { BusinessSetupChecklistCard } from '../../settings/components/BusinessSetupChecklistCard';
+import { useBusinessSettings } from '../../settings/hooks';
 import { DashboardSkeleton } from '../skeletons';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -65,6 +67,11 @@ function getInitials(name: string): string {
 
 export function DashboardScreen() {
   const navigation = useNavigation<NavProp>();
+
+  const {
+    data: businessSettings,
+    refetch: refetchBusiness,
+  } = useBusinessSettings();
 
   const {
     data: overview,
@@ -124,6 +131,7 @@ export function DashboardScreen() {
   const isRefreshing = overviewRefetching || invRefetching;
 
   const handleRefresh = () => {
+    refetchBusiness();
     refetchOverview();
     refetchInv();
     refetchOut();
@@ -182,6 +190,9 @@ export function DashboardScreen() {
           />
         }
       >
+        {/* Business Setup Checklist (auto-hides when 100% complete) */}
+        <BusinessSetupChecklistCard settings={businessSettings} />
+
         {/* Quick Actions */}
         <View style={styles.quickRow}>
           <TouchableOpacity
