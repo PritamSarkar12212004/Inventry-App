@@ -110,6 +110,7 @@ export function useSaveProfile() {
       authLogger.info('saveProfile:success', data);
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, data.user);
       queryClient.setQueryData(AUTH_QUERY_KEYS.businessSettings, data.settings);
+      queryClient.setQueryData(['settings', 'business'], data.settings);
     },
     onError: (err) => {
       authLogger.error('saveProfile:error', err);

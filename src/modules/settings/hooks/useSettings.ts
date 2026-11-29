@@ -22,6 +22,7 @@ export function useUpdateBusinessSettings() {
       settingsApi.updateBusinessSettings(payload),
     onSuccess: (res) => {
       queryClient.setQueryData(SETTINGS_QUERY_KEY, res.data);
+      queryClient.invalidateQueries({ queryKey: ['auth', 'business'] });
     },
   });
 }
