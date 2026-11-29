@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react-native';
+import type { RootStackParamList } from '../../../core/navigation/types';
 import {
   colors,
   fontSize,
@@ -23,6 +26,8 @@ export function StockEntryHistoryCard({
   unit,
   defaultExpanded = false,
 }: StockEntryHistoryCardProps) {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   useEffect(() => {
@@ -181,6 +186,22 @@ export function StockEntryHistoryCard({
           {entry.createdBy?.name ? (
             <DetailRow label="Added By" value={entry.createdBy.name} />
           ) : null}
+
+          {isPurchased ? (
+            <TouchableOpacity
+              style={styles.receiptLinkRow}
+              activeOpacity={0.75}
+              onPress={() =>
+                navigation.navigate('PurchaseReceiptDetail', {
+                  entryId: entry.id,
+                  entryNumber: entry.entryNumber,
+                })
+              }
+            >
+              <Text style={styles.receiptLinkText}>View Purchase Receipt</Text>
+              <ChevronRight size={15} color={colors.primary} />
+            </TouchableOpacity>
+          ) : null}
         </View>
       ) : null}
     </TouchableOpacity>
@@ -307,5 +328,20 @@ const styles = StyleSheet.create({
   detailHighlight: {
     color: colors.primary,
     fontWeight: fontWeight.bold,
+  },
+  receiptLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 3,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSubtle,
+  },
+  receiptLinkText: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
+    color: colors.primary,
   },
 });

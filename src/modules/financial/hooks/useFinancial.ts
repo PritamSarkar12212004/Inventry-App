@@ -188,14 +188,24 @@ export function usePurchaseExpenseSummary(
   });
 }
 
-export function useProductExpenses(productId: string) {
+export function useProductExpenses(
+  productId: string,
+  startDate?: string,
+  endDate?: string,
+) {
   return useQuery({
-    queryKey: FINANCIAL_QUERY_KEYS.productExpenses(productId),
+    queryKey: [
+      ...FINANCIAL_QUERY_KEYS.productExpenses(productId),
+      startDate,
+      endDate,
+    ] as const,
     queryFn: async () => {
       const res = await financialApi.getExpenses({
         productId,
         page: 1,
         limit: 50,
+        startDate,
+        endDate,
       });
       return res.data?.items ?? [];
     },

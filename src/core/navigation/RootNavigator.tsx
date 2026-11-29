@@ -22,6 +22,7 @@ import {
 import {
   ProductDetailScreen,
   ProductFormScreen,
+  PurchaseReceiptDetailScreen,
   StockEntryFormScreen,
   StockOverviewDetailScreen,
 } from '../../modules/inventory';
@@ -175,6 +176,11 @@ export default function RootNavigator() {
               name="ProductDetail"
               component={ProductDetailScreen}
               options={{ title: 'Product Details' }}
+            />
+            <RootStack.Screen
+              name="PurchaseReceiptDetail"
+              component={PurchaseReceiptDetailScreen}
+              options={{ title: 'Purchase Receipt' }}
             />
             <RootStack.Screen
               name="ProductForm"

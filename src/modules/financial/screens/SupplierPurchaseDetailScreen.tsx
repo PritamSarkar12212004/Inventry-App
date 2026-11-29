@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Calendar, FileText, Phone, Receipt, Search, X } from 'lucide-react-native';
+import { Calendar, ChevronRight, FileText, Phone, Receipt, Search, X } from 'lucide-react-native';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { colors, fontSize, fontWeight, radius, spacing } from '../../../core/theme';
 import { inventoryStyles } from '../../inventory/styles';
@@ -291,7 +291,16 @@ export function SupplierPurchaseDetailScreen({ route, navigation }: Props) {
   );
 
   const renderPurchaseCard = ({ item }: { item: PurchaseEntryDetailItem }) => (
-    <View style={styles.detailCard}>
+    <TouchableOpacity
+      style={styles.detailCard}
+      activeOpacity={0.8}
+      onPress={() =>
+        navigation.navigate('PurchaseReceiptDetail', {
+          entryId: item.id,
+          entryNumber: item.entryNumber,
+        })
+      }
+    >
       <View style={styles.cardTopRow}>
         <View style={styles.entryTitleWrap}>
           <Text style={styles.entryNumber}>{item.entryNumber}</Text>
@@ -301,7 +310,10 @@ export function SupplierPurchaseDetailScreen({ route, navigation }: Props) {
             </Text>
           ) : null}
         </View>
-        <Text style={styles.dateText}>{formatDate(item.entryDate)}</Text>
+        <View style={styles.dateChevronRow}>
+          <Text style={styles.dateText}>{formatDate(item.entryDate)}</Text>
+          <ChevronRight size={15} color={colors.textMuted} />
+        </View>
       </View>
 
       <View style={styles.itemsBox}>
@@ -341,7 +353,7 @@ export function SupplierPurchaseDetailScreen({ route, navigation }: Props) {
       {item.remarks ? (
         <Text style={styles.remarksText}>Note: {item.remarks}</Text>
       ) : null}
-    </View>
+    </TouchableOpacity>
   );
 
   const renderExpenseRecordCard = ({ item }: { item: ExpenseRecordDetail }) => (
@@ -694,5 +706,10 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
     color: colors.primary,
+  },
+  dateChevronRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
 });

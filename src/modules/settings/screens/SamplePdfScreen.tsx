@@ -34,7 +34,7 @@ import {
 import { useBusinessSettings } from '../hooks';
 import { BusinessSettingsSkeleton } from '../skeletons';
 
-type InvoiceMode = 'GST' | 'NON_GST';
+type InvoiceMode = 'GST' | 'NON_GST' | 'PURCHASE';
 
 type SampleCardItem = {
   mode: InvoiceMode;
@@ -173,6 +173,15 @@ export function SamplePdfScreen() {
       fileName: 'Sample_NonGST_Invoice.pdf',
       qrActive: hasNonGstQr,
       qrLabel: settings?.nonGstUpiId || settings?.upiId || 'Auto Non-GST QR',
+    },
+    {
+      mode: 'PURCHASE',
+      title: 'External Purchase Receipt',
+      subtitle: 'Supplier receipt with items, material/transport costs & thank you note',
+      badge: 'Purchase',
+      fileName: 'Sample_Purchase_Receipt.pdf',
+      qrActive: true,
+      qrLabel: 'WhatsApp Auto-Sent',
     },
   ];
 

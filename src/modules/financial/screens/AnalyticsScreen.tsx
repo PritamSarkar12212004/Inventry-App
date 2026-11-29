@@ -42,6 +42,7 @@ import {
   getMonthRange,
 } from '../components/MonthYearPickerModal';
 import { useBusinessAnalytics } from '../hooks';
+import { AnalyticsSkeleton } from '../skeletons';
 import type { AnalyticsExportType } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -175,7 +176,10 @@ function AnalyticsModuleCard({
 
 export function AnalyticsScreen() {
   const navigation = useNavigation<NavProp>();
-  const [selectedMonth, setSelectedMonth] = useState<SelectedMonth>(null);
+  const [selectedMonth, setSelectedMonth] = useState<SelectedMonth>(() => ({
+    year: new Date().getFullYear(),
+    month: null,
+  }));
   const [pickerVisible, setPickerVisible] = useState(false);
   const [downloadingType, setDownloadingType] =
     useState<AnalyticsExportType | null>(null);
@@ -319,9 +323,17 @@ export function AnalyticsScreen() {
 
   if (isLoading && !data) {
     return (
-      <View style={styles.loadingWrap}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>Loading business analytics…</Text>
+      <View style={styles.screen}>
+        <AnalyticsSkeleton />
+        <MonthYearPickerModal
+          visible={pickerVisible}
+          selectedMonth={selectedMonth}
+          onSelect={(val) => {
+            setSelectedMonth(val);
+            setPickerVisible(false);
+          }}
+          onClose={() => setPickerVisible(false)}
+        />
       </View>
     );
   }

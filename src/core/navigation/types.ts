@@ -82,6 +82,7 @@ export type RootStackParamList = {
   FinancialOverviewDetail: undefined;
   SupplierOverviewDetail: undefined;
   ProductDetail: { productId: string };
+  PurchaseReceiptDetail: { entryId: string; entryNumber?: string };
   ProductForm: { productId?: string } | undefined;
   CustomerDetail: {
     customer: {

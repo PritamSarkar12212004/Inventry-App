@@ -295,12 +295,62 @@ export function useProductMovements(productId: string) {
   });
 }
 
+export function useStockEntryDetail(entryId: string) {
+  return useQuery({
+    queryKey: ['inventory', 'stock-entry-detail', entryId] as const,
+    queryFn: async () => {
+      const res = await inventoryApi.getStockEntryById(entryId);
+      return res.data;
+    },
+    enabled: Boolean(entryId),
+  });
+}
+
 export function useProductStockEntries(productId: string) {
   return useQuery({
     queryKey: INVENTORY_QUERY_KEYS.stockEntries(productId),
     queryFn: async () => {
-      const res = await inventoryApi.getProductStockEntries(productId);
+      const res = await inventoryApi.getProductStockEntries(productId, {
+        limit: 50,
+      });
       return res.data?.items ?? [];
+    },
+    enabled: Boolean(productId),
+  });
+}
+
+export function useInfiniteProductStockEntries(
+  productId: string,
+  startDate?: string,
+  endDate?: string,
+  limit = 15,
+) {
+  return useInfiniteQuery({
+    queryKey: [
+      'inventory',
+      'stock-entries-infinite',
+      productId,
+      startDate,
+      endDate,
+      limit,
+    ] as const,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const res = await inventoryApi.getProductStockEntries(productId, {
+        page: pageParam,
+        limit,
+        startDate,
+        endDate,
+      });
+      return {
+        items: res.data?.items ?? [],
+        pagination: res.data?.pagination,
+      };
+    },
+    getNextPageParam: (lastPage) => {
+      const p = lastPage.pagination;
+      if (!p) return undefined;
+      return p.page < p.totalPages ? p.page + 1 : undefined;
     },
     enabled: Boolean(productId),
   });
@@ -310,8 +360,47 @@ export function useProductDamageReports(productId: string) {
   return useQuery({
     queryKey: INVENTORY_QUERY_KEYS.damageReports(productId),
     queryFn: async () => {
-      const res = await inventoryApi.getProductDamageReports(productId);
+      const res = await inventoryApi.getProductDamageReports(productId, {
+        limit: 50,
+      });
       return res.data?.items ?? [];
+    },
+    enabled: Boolean(productId),
+  });
+}
+
+export function useInfiniteProductDamageReports(
+  productId: string,
+  startDate?: string,
+  endDate?: string,
+  limit = 15,
+) {
+  return useInfiniteQuery({
+    queryKey: [
+      'inventory',
+      'damage-reports-infinite',
+      productId,
+      startDate,
+      endDate,
+      limit,
+    ] as const,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const res = await inventoryApi.getProductDamageReports(productId, {
+        page: pageParam,
+        limit,
+        startDate,
+        endDate,
+      });
+      return {
+        items: res.data?.items ?? [],
+        pagination: res.data?.pagination,
+      };
+    },
+    getNextPageParam: (lastPage) => {
+      const p = lastPage.pagination;
+      if (!p) return undefined;
+      return p.page < p.totalPages ? p.page + 1 : undefined;
     },
     enabled: Boolean(productId),
   });

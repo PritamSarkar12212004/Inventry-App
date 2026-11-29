@@ -1,7 +1,10 @@
 import React, { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Linking,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,10 +14,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Boxes,
+  Calendar,
+  ChevronDown,
   ChevronRight,
   Factory,
   FileText,
-  IndianRupee,
   Package,
   Pencil,
   Phone,
@@ -49,11 +53,16 @@ import {
   ProductDetailSkeleton,
 } from '../skeletons';
 import {
-  useProductDamageReports,
+  useInfiniteProductDamageReports,
+  useInfiniteProductStockEntries,
   useProductDetail,
-  useProductStockEntries,
 } from '../hooks';
 import type { ProductImageItem } from '../types';
+import {
+  MonthYearPickerModal,
+  type SelectedMonth,
+  getMonthRange,
+} from '../../financial/components/MonthYearPickerModal';
 import { useProductExpenses } from '../../financial/hooks';
 import { useInfiniteSalesOrders } from '../../orders/hooks';
 
@@ -94,40 +103,164 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   const { productId } = route.params;
   const [activeTab, setActiveTab] = useState<HistoryTab>('ALL');
   const [damageModalOpen, setDamageModalOpen] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState<SelectedMonth>(() => ({
+    year: new Date().getFullYear(),
+    month: null,
+  }));
+  const [dateModalOpen, setDateModalOpen] = useState(false);
+
+  const dateRange = useMemo(() => {
+    if (!selectedMonth) return null;
+    return getMonthRange(
+      selectedMonth.year,
+      selectedMonth.month,
+      selectedMonth.preset,
+    );
+  }, [selectedMonth]);
+
+  const periodLabel = dateRange?.label ?? 'All Time';
 
   const { data: product, isLoading } = useProductDetail(productId);
-  const { data: entries = [], isLoading: isLoadingEntries } =
-    useProductStockEntries(productId);
-  const { data: damageReports = [], isLoading: isLoadingDamage } =
-    useProductDamageReports(productId);
-  const { data: productExpenses = [] } = useProductExpenses(productId);
-  const { data: salesPages, isLoading: isLoadingSales } =
-    useInfiniteSalesOrders(undefined, productId);
+  const {
+    data: entriesPages,
+    isLoading: isLoadingEntries,
+    hasNextPage: hasNextEntries,
+    isFetchingNextPage: isFetchingNextEntries,
+    fetchNextPage: fetchNextEntries,
+  } = useInfiniteProductStockEntries(
+    productId,
+    dateRange?.startDate,
+    dateRange?.endDate,
+  );
+  const {
+    data: damagePages,
+    isLoading: isLoadingDamage,
+    hasNextPage: hasNextDamage,
+    isFetchingNextPage: isFetchingNextDamage,
+    fetchNextPage: fetchNextDamage,
+  } = useInfiniteProductDamageReports(
+    productId,
+    dateRange?.startDate,
+    dateRange?.endDate,
+  );
+  const { data: productExpenses = [] } = useProductExpenses(
+    productId,
+    dateRange?.startDate,
+    dateRange?.endDate,
+  );
+  const {
+    data: salesPages,
+    isLoading: isLoadingSales,
+    hasNextPage: hasNextSales,
+    isFetchingNextPage: isFetchingNextSales,
+    fetchNextPage: fetchNextSales,
+  } = useInfiniteSalesOrders(
+    undefined,
+    productId,
+    undefined,
+    undefined,
+    undefined,
+    dateRange?.startDate,
+    dateRange?.endDate,
+  );
+
+  const entries = useMemo(
+    () => entriesPages?.pages.flatMap((page) => page.items) ?? [],
+    [entriesPages],
+  );
+  const totalEntriesCount =
+    entriesPages?.pages[0]?.pagination?.total ?? entries.length;
+
+  const damageReports = useMemo(
+    () => damagePages?.pages.flatMap((page) => page.items) ?? [],
+    [damagePages],
+  );
+  const totalDamageCount =
+    damagePages?.pages[0]?.pagination?.total ?? damageReports.length;
 
   const salesOrders = useMemo(
     () => salesPages?.pages.flatMap((page) => page.items) ?? [],
     [salesPages],
   );
+  const totalSalesCount =
+    salesPages?.pages[0]?.pagination?.total ?? salesOrders.length;
 
-  const renderEditButton = useCallback(
+  const handleScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+      const distanceFromBottom =
+        contentSize.height - (layoutMeasurement.height + contentOffset.y);
+      if (distanceFromBottom > 320) return;
+
+      if (
+        (activeTab === 'ALL' ||
+          activeTab === 'SELF_MADE' ||
+          activeTab === 'PURCHASED') &&
+        hasNextEntries &&
+        !isFetchingNextEntries
+      ) {
+        fetchNextEntries();
+      } else if (
+        activeTab === 'SALES' &&
+        hasNextSales &&
+        !isFetchingNextSales
+      ) {
+        fetchNextSales();
+      } else if (
+        activeTab === 'DAMAGED' &&
+        hasNextDamage &&
+        !isFetchingNextDamage
+      ) {
+        fetchNextDamage();
+      }
+    },
+    [
+      activeTab,
+      fetchNextDamage,
+      fetchNextEntries,
+      fetchNextSales,
+      hasNextDamage,
+      hasNextEntries,
+      hasNextSales,
+      isFetchingNextDamage,
+      isFetchingNextEntries,
+      isFetchingNextSales,
+    ],
+  );
+
+  const renderHeaderRight = useCallback(
     () => (
-      <TouchableOpacity
-        style={styles.headerEditBtn}
-        onPress={() => navigation.navigate('ProductForm', { productId })}
-        activeOpacity={0.75}
-      >
-        <Pencil size={14} color={colors.primary} />
-        <Text style={styles.headerEditText}>Edit</Text>
-      </TouchableOpacity>
+      <View style={styles.headerRightRow}>
+        <TouchableOpacity
+          style={styles.headerDateBtn}
+          onPress={() => setDateModalOpen(true)}
+          activeOpacity={0.75}
+        >
+          <Calendar size={13} color={colors.primary} />
+          <Text style={styles.headerDateText} numberOfLines={1}>
+            {periodLabel}
+          </Text>
+          <ChevronDown size={13} color={colors.primary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.headerEditBtn}
+          onPress={() => navigation.navigate('ProductForm', { productId })}
+          activeOpacity={0.75}
+        >
+          <Pencil size={13} color={colors.primary} />
+          <Text style={styles.headerEditText}>Edit</Text>
+        </TouchableOpacity>
+      </View>
     ),
-    [navigation, productId],
+    [navigation, periodLabel, productId],
   );
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerRight: renderEditButton,
+      headerRight: renderHeaderRight,
     });
-  }, [navigation, renderEditButton]);
+  }, [navigation, renderHeaderRight]);
 
   const pid = String(product?.id || productId);
 
@@ -326,17 +459,12 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   const unit = product.unit || 'PCS';
   const availStock = Number(product.availableStock ?? product.currentStock ?? 0);
   const lowThreshold = Number(product.lowStockThreshold ?? 10);
-  const sellingPrice = Number(product.defaultSellingPrice || 0);
   const effectiveUnitCost =
     Number(product.purchaseCost || 0) ||
     purchaseStats.avgUnitCost ||
     inHouseStats.avgUnitCost ||
     0;
-  const stockAssetValue = availStock * (effectiveUnitCost || sellingPrice);
-  const marginPct =
-    sellingPrice > 0 && effectiveUnitCost > 0
-      ? Math.round(((sellingPrice - effectiveUnitCost) / sellingPrice) * 100)
-      : null;
+  const stockAssetValue = availStock * effectiveUnitCost;
   const estSalesProfit =
     effectiveUnitCost > 0 && salesStats.totalUnitsSold > 0
       ? Math.round(
@@ -389,7 +517,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
             return (
               <TouchableOpacity
                 key={tab.key}
-                style={styles.tabBtn}
+                style={[styles.tabBtn, active && styles.tabBtnActive]}
                 onPress={() => setActiveTab(tab.key)}
                 activeOpacity={0.75}
               >
@@ -417,7 +545,6 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                     </View>
                   ) : null}
                 </View>
-                {active ? <View style={styles.tabIndicator} /> : null}
               </TouchableOpacity>
             );
           })}
@@ -427,6 +554,8 @@ export function ProductDetailScreen({ route, navigation }: Props) {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={200}
       >
         {activeTab === 'ALL' ? (
           <>
@@ -526,27 +655,12 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                     </Text>
                   </View>
 
-                  <View style={styles.kpiTile}>
-                    <View style={styles.kpiIconRow}>
-                      <IndianRupee size={14} color={colors.primary} />
-                      <Text style={styles.kpiLabel}>Selling Price</Text>
-                    </View>
-                    <Text style={styles.kpiVal} numberOfLines={1}>
-                      {sellingPrice > 0 ? `${fmtMoney(sellingPrice)}/${unit}` : '—'}
-                    </Text>
-                    <Text style={styles.kpiSub} numberOfLines={1}>
-                      {marginPct !== null
-                        ? `Cost ${fmtMoney(effectiveUnitCost)} · ${marginPct}% margin`
-                        : effectiveUnitCost > 0
-                          ? `Avg cost ${fmtMoney(effectiveUnitCost)}`
-                          : 'Price per unit'}
-                    </Text>
-                  </View>
-
-                  <View style={styles.kpiTile}>
+                  <View style={[styles.kpiTile, styles.kpiTileFull]}>
                     <View style={styles.kpiIconRow}>
                       <TrendingUp size={14} color={colors.success} />
-                      <Text style={styles.kpiLabel}>Sales Revenue</Text>
+                      <Text style={styles.kpiLabel}>
+                        Sales Revenue ({periodLabel})
+                      </Text>
                     </View>
                     <Text
                       style={[styles.kpiVal, styles.greenText]}
@@ -555,7 +669,9 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                       {fmtMoney(salesStats.totalRevenue)}
                     </Text>
                     <Text style={styles.kpiSub} numberOfLines={1}>
-                      {fmtNum(salesStats.totalUnitsSold)} {unit} sold
+                      {fmtNum(salesStats.totalUnitsSold)} {unit} sold •{' '}
+                      {salesStats.orderCount}{' '}
+                      {salesStats.orderCount === 1 ? 'order' : 'orders'}
                     </Text>
                   </View>
                 </View>
@@ -601,25 +717,37 @@ export function ProductDetailScreen({ route, navigation }: Props) {
             <View style={styles.sectionPad}>
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionEyebrow}>RECENT STOCK ENTRIES</Text>
-                <Text style={styles.sectionCount}>{entries.length} total</Text>
+                <Text style={styles.sectionCount}>
+                  {totalEntriesCount} total
+                </Text>
               </View>
               {isLoadingEntries ? (
                 <HistoryRowsSkeleton />
               ) : entries.length === 0 ? (
                 <View style={styles.emptyCard}>
                   <Text style={styles.emptyText}>
-                    No stock entries recorded yet.
+                    No stock entries recorded in {periodLabel}.
                   </Text>
                 </View>
               ) : (
-                entries.slice(0, 10).map((entry) => (
-                  <StockEntryHistoryCard
-                    key={entry.id}
-                    entry={entry}
-                    productId={product.id}
-                    unit={unit}
-                  />
-                ))
+                <>
+                  {entries.map((entry) => (
+                    <StockEntryHistoryCard
+                      key={entry.id}
+                      entry={entry}
+                      productId={product.id}
+                      unit={unit}
+                    />
+                  ))}
+                  {isFetchingNextEntries ? (
+                    <View style={styles.loadMoreRow}>
+                      <ActivityIndicator size="small" color={colors.primary} />
+                      <Text style={styles.loadMoreText}>
+                        Loading more entries…
+                      </Text>
+                    </View>
+                  ) : null}
+                </>
               )}
             </View>
           </>
@@ -733,14 +861,24 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                     </Text>
                   </View>
                 ) : (
-                  inHouseEntries.map((entry) => (
-                    <StockEntryHistoryCard
-                      key={entry.id}
-                      entry={entry}
-                      productId={product.id}
-                      unit={unit}
-                    />
-                  ))
+                  <>
+                    {inHouseEntries.map((entry) => (
+                      <StockEntryHistoryCard
+                        key={entry.id}
+                        entry={entry}
+                        productId={product.id}
+                        unit={unit}
+                      />
+                    ))}
+                    {isFetchingNextEntries ? (
+                      <View style={styles.loadMoreRow}>
+                        <ActivityIndicator size="small" color={colors.primary} />
+                        <Text style={styles.loadMoreText}>
+                          Loading more batches…
+                        </Text>
+                      </View>
+                    ) : null}
+                  </>
                 )}
 
                 {productExpenses.length > 0 ? (
@@ -922,15 +1060,25 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                     </Text>
                   </View>
                 ) : (
-                  purchasedEntries.map((entry) => (
-                    <StockEntryHistoryCard
-                      key={entry.id}
-                      entry={entry}
-                      productId={product.id}
-                      unit={unit}
-                      defaultExpanded
-                    />
-                  ))
+                  <>
+                    {purchasedEntries.map((entry) => (
+                      <StockEntryHistoryCard
+                        key={entry.id}
+                        entry={entry}
+                        productId={product.id}
+                        unit={unit}
+                        defaultExpanded
+                      />
+                    ))}
+                    {isFetchingNextEntries ? (
+                      <View style={styles.loadMoreRow}>
+                        <ActivityIndicator size="small" color={colors.primary} />
+                        <Text style={styles.loadMoreText}>
+                          Loading more bills…
+                        </Text>
+                      </View>
+                    ) : null}
+                  </>
                 )}
               </View>
             ) : null}
@@ -969,9 +1117,11 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                         ? 'Customer'
                         : 'Customers'}
                     </Text>
-                    <Text style={styles.subMetaChip}>
-                      Avg {fmtMoney(salesStats.avgSellingPrice)}/{unit}
-                    </Text>
+                    {salesStats.totalUnitsSold > 0 ? (
+                      <Text style={styles.subMetaChip}>
+                        Avg {fmtMoney(salesStats.avgSellingPrice)}/{unit}
+                      </Text>
+                    ) : null}
                   </View>
 
                   {/* Collection Progress */}
@@ -1040,7 +1190,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionEyebrow}>SALES ORDERS</Text>
                   <Text style={styles.sectionCount}>
-                    {salesOrders.length} orders
+                    {totalSalesCount} orders
                   </Text>
                 </View>
                 {isLoadingSales ? (
@@ -1207,6 +1357,14 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                     );
                   })
                 )}
+                {isFetchingNextSales ? (
+                  <View style={styles.loadMoreRow}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <Text style={styles.loadMoreText}>
+                      Loading more orders…
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
@@ -1325,6 +1483,14 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                     );
                   })
                 )}
+                {isFetchingNextDamage ? (
+                  <View style={styles.loadMoreRow}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <Text style={styles.loadMoreText}>
+                      Loading more reports…
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </>
@@ -1367,6 +1533,16 @@ export function ProductDetailScreen({ route, navigation }: Props) {
         unit={unit}
         onClose={() => setDamageModalOpen(false)}
       />
+
+      <MonthYearPickerModal
+        visible={dateModalOpen}
+        selectedMonth={selectedMonth}
+        onSelect={(val) => {
+          setSelectedMonth(val);
+          setDateModalOpen(false);
+        }}
+        onClose={() => setDateModalOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -1375,6 +1551,28 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  headerRightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerDateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    maxWidth: 120,
+  },
+  headerDateText: {
+    fontSize: 11,
+    fontWeight: fontWeight.bold,
+    color: colors.primary,
   },
   headerEditBtn: {
     flexDirection: 'row',
@@ -1386,6 +1584,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     borderWidth: 1,
     borderColor: '#BFDBFE',
+  },
+  kpiTileFull: {
+    width: '100%',
+  },
+  loadMoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+  },
+  loadMoreText: {
+    fontSize: fontSize.xs,
+    color: colors.textSecondary,
+    fontWeight: fontWeight.medium,
   },
   headerEditText: {
     fontSize: fontSize.xs,
@@ -1402,11 +1615,15 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   tabBtn: {
+    height: 46,
     paddingHorizontal: spacing.md,
-    paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'relative',
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'transparent',
+  },
+  tabBtnActive: {
+    borderBottomColor: colors.primary,
   },
   tabLabelRow: {
     flexDirection: 'row',
@@ -1415,12 +1632,11 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
+    fontWeight: fontWeight.semibold,
     color: colors.textSecondary,
   },
   tabTextActive: {
     color: colors.primary,
-    fontWeight: fontWeight.bold,
   },
   tabCountBadge: {
     minWidth: 18,

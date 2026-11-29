@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Bell, Building2, Download, Share2 } from 'lucide-react-native';
 import type { AxiosError } from 'axios';
 import { apiPost, getApiOrigin } from '../api';
+import type { RootStackParamList } from '../navigation/types';
 import { popup } from '../store/popupStore';
 import { useStockSelectionStore } from '../store/stockSelectionStore';
 import { colors, fontSize, fontWeight, radius, spacing } from '../theme';
@@ -22,10 +25,20 @@ export function MainHeader({
   exportTarget = null,
   onPressNotification,
 }: MainHeaderProps) {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { data: business, isLoading: isLoadingBusiness } = useBusinessSettings();
   const { data: user, isLoading: isLoadingMe } = useMe();
   const { selectedCount } = useStockSelectionStore();
   const [isDownloading, setIsDownloading] = useState(false);
+
+  const handlePressNotification = () => {
+    if (onPressNotification) {
+      onPressNotification();
+      return;
+    }
+    navigation.navigate('Reminders');
+  };
 
   const isHeaderLoading =
     (isLoadingBusiness && !business) || (isLoadingMe && !user);
@@ -127,7 +140,7 @@ export function MainHeader({
         ) : (
           <TouchableOpacity
             style={styles.iconBtn}
-            onPress={onPressNotification}
+            onPress={handlePressNotification}
             activeOpacity={0.75}
           >
             <Bell size={19} color={colors.textPrimary} />

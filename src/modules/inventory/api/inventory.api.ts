@@ -130,17 +130,50 @@ export const inventoryApi = {
       data: { items?: StockMovementItem[]; movements?: StockMovementItem[] };
     }>(INVENTORY_PATHS.movements, { productId, limit: 15 }),
 
-  getProductStockEntries: (productId: string) =>
-    apiGet<{
-      success: boolean;
-      data: { items?: StockEntryRecord[] };
-    }>(INVENTORY_PATHS.stockEntries, { productId, limit: 50 }),
+  getStockEntryById: (entryId: string) =>
+    apiGet<{ success: boolean; data: StockEntryRecord }>(
+      `${INVENTORY_PATHS.stockEntries}/${entryId}`,
+    ),
 
-  getProductDamageReports: (productId: string) =>
+  getProductStockEntries: (
+    productId: string,
+    params?: {
+      page?: number;
+      limit?: number;
+      startDate?: string;
+      endDate?: string;
+    },
+  ) =>
     apiGet<{
       success: boolean;
-      data: { items?: DamageReportRecord[] };
-    }>('/damage-reports', { productId, limit: 50 }),
+      data: { items?: StockEntryRecord[]; pagination?: PaginationMeta };
+    }>(INVENTORY_PATHS.stockEntries, {
+      productId,
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 15,
+      ...(params?.startDate ? { startDate: params.startDate } : {}),
+      ...(params?.endDate ? { endDate: params.endDate } : {}),
+    }),
+
+  getProductDamageReports: (
+    productId: string,
+    params?: {
+      page?: number;
+      limit?: number;
+      startDate?: string;
+      endDate?: string;
+    },
+  ) =>
+    apiGet<{
+      success: boolean;
+      data: { items?: DamageReportRecord[]; pagination?: PaginationMeta };
+    }>('/damage-reports', {
+      productId,
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 15,
+      ...(params?.startDate ? { startDate: params.startDate } : {}),
+      ...(params?.endDate ? { endDate: params.endDate } : {}),
+    }),
 
   getProductAnalytics: (
     productId: string,
