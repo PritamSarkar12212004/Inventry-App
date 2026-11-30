@@ -143,12 +143,29 @@ export function ProfileScreen() {
   const [upiId, setUpiId] = useState('');
   const [nonGstUpiId, setNonGstUpiId] = useState('');
   const [bankName, setBankName] = useState('');
+  const [accountHolderName, setAccountHolderName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [ifscCode, setIfscCode] = useState('');
   const [branch, setBranch] = useState('');
 
   useEffect(() => {
-    setCompanyName(prev => prev || business?.businessName || user?.name || '');
+    const cleanDefault = (val?: string | null) => {
+      const s = String(val || '').trim();
+      if (
+        !isEditMode &&
+        (s.toLowerCase() === 'wishbox' || s.toLowerCase() === 'wishbox admin')
+      ) {
+        return '';
+      }
+      return s;
+    };
+    setCompanyName(
+      prev =>
+        prev ||
+        cleanDefault(business?.businessName) ||
+        cleanDefault(user?.name) ||
+        '',
+    );
     setProprietorName(prev => prev || business?.proprietorName || '');
     setEmail(prev => prev || business?.email || user?.email || '');
     setBusinessPhone(prev => prev || business?.phone || user?.phone || '');
@@ -165,6 +182,11 @@ export function ProfileScreen() {
     }
     if (business?.bankDetails?.bankName) {
       setBankName(prev => prev || business.bankDetails?.bankName || '');
+    }
+    if (business?.bankDetails?.accountHolderName) {
+      setAccountHolderName(
+        prev => prev || business.bankDetails?.accountHolderName || '',
+      );
     }
     if (business?.bankDetails?.accountNumber) {
       setAccountNumber(
@@ -190,6 +212,7 @@ export function ProfileScreen() {
       setNonGstQrUri(resolveMediaUrl(business.nonGstPaymentQrUrl));
     }
   }, [
+    isEditMode,
     user,
     business,
     hasPickedLogo,
@@ -351,7 +374,7 @@ export function ProfileScreen() {
         nonGstUpiId: nonGstUpiId.trim(),
         bankDetails: {
           bankName: bankName.trim(),
-          accountHolderName: companyName.trim(),
+          accountHolderName: accountHolderName.trim(),
           accountNumber: accountNumber.trim(),
           ifscCode: ifscCode.trim().toUpperCase(),
           branch: branch.trim(),
@@ -982,6 +1005,13 @@ export function ProfileScreen() {
                         leftIcon={
                           <Landmark size={18} color={colors.textMuted} />
                         }
+                      />
+                      <AuthInput
+                        label="Account Holder Name"
+                        value={accountHolderName}
+                        onChangeText={setAccountHolderName}
+                        placeholder="Enter account holder name"
+                        leftIcon={<User size={18} color={colors.textMuted} />}
                       />
                       <AuthInput
                         label="Account Number"
