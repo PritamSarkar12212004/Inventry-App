@@ -15,6 +15,7 @@ import RootNavigator from './src/core/navigation/RootNavigator';
 import ErrorFallback from './src/core/layouts/ErrorFallback';
 import { IosPopupHost } from './src/core/components/IosPopupHost';
 import { CodePushUpdater } from './src/core/components/CodePushUpdater';
+import { OfflineOverlay } from './src/core/components/OfflineOverlay';
 import { queryClient } from './src/core/util/queryClient';
 
 function App() {
@@ -29,6 +30,7 @@ function App() {
                 <RootNavigator />
                 <IosPopupHost />
                 <CodePushUpdater />
+                <OfflineOverlay />
               </BottomSheetModalProvider>
             </PaperProvider>
           </QueryClientProvider>

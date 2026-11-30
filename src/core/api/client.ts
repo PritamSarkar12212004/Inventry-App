@@ -15,6 +15,17 @@ let activeOrigin = API_ORIGIN;
 
 export const getApiOrigin = () => activeOrigin;
 
+let onApiOnline: (() => void) | null = null;
+let onApiNetworkError: (() => void) | null = null;
+
+export function registerNetworkHooks(hooks: {
+  onOnline: () => void;
+  onNetworkError: () => void;
+}) {
+  onApiOnline = hooks.onOnline;
+  onApiNetworkError = hooks.onNetworkError;
+}
+
 export const apiClient = axios.create({
   baseURL: `${activeOrigin}/api/v1`,
   timeout: 45000,
@@ -66,7 +77,10 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 apiClient.interceptors.response.use(
-  response => response,
+  response => {
+    onApiOnline?.();
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as RetryableConfig | undefined;
 
@@ -82,6 +96,10 @@ apiClient.interceptors.response.use(
         activeOrigin === API_ORIGIN ? EMULATOR_FALLBACK_ORIGIN : API_ORIGIN;
       originalRequest.baseURL = `${activeOrigin}/api/v1`;
       return apiClient(originalRequest);
+    }
+
+    if (!error.response && error.code !== 'ERR_CANCELED') {
+      onApiNetworkError?.();
     }
 
     if (
