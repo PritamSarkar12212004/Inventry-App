@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +12,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps,
+} from '@gorhom/bottom-sheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, ChevronDown, ChevronRight, UploadCloud, X } from 'lucide-react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -83,7 +88,26 @@ export function BusinessSettingsScreen() {
 
   const [bankName, setBankName] = useState('');
   const [accountType, setAccountType] = useState('');
-  const [accountTypeModalOpen, setAccountTypeModalOpen] = useState(false);
+  const accountTypeSheetRef = useRef<BottomSheetModal>(null);
+  const accountTypeSnapPoints = useMemo(() => ['55%'], []);
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        opacity={0.4}
+      />
+    ),
+    [],
+  );
+  const openAccountTypeSheet = useCallback(() => {
+    Keyboard.dismiss();
+    accountTypeSheetRef.current?.present();
+  }, []);
+  const closeAccountTypeSheet = useCallback(() => {
+    accountTypeSheetRef.current?.dismiss();
+  }, []);
   const [accountHolderName, setAccountHolderName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [ifscCode, setIfscCode] = useState('');
@@ -336,7 +360,7 @@ export function BusinessSettingsScreen() {
               <TouchableOpacity
                 style={styles.dropdownTrigger}
                 activeOpacity={0.75}
-                onPress={() => setAccountTypeModalOpen(true)}
+                onPress={openAccountTypeSheet}
               >
                 <Text
                   style={[
@@ -467,102 +491,91 @@ export function BusinessSettingsScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal
-        visible={accountTypeModalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setAccountTypeModalOpen(false)}
+      <BottomSheetModal
+        ref={accountTypeSheetRef}
+        snapPoints={accountTypeSnapPoints}
+        enablePanDownToClose
+        backdropComponent={renderBackdrop}
+        backgroundStyle={styles.bottomSheetBg}
+        handleIndicatorStyle={styles.sheetHandle}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={styles.modalBackdropTap}
-            onPress={() => setAccountTypeModalOpen(false)}
-          />
-          <SafeAreaView style={styles.modalSheet} edges={['bottom']}>
-            <View style={styles.sheetHandleWrap}>
-              <View style={styles.sheetHandle} />
-            </View>
-
-            <View style={styles.modalHeader}>
-              <View style={styles.modalTitleWrap}>
-                <Text style={styles.modalTitle}>Select Account Type</Text>
-                <Text style={styles.modalSub}>
-                  Choose the bank account type shown on your invoices
-                </Text>
-              </View>
-              <View style={styles.modalActions}>
-                {accountType ? (
-                  <TouchableOpacity
-                    style={styles.modalClearPill}
-                    activeOpacity={0.75}
-                    onPress={() => {
-                      setAccountType('');
-                      setAccountTypeModalOpen(false);
-                    }}
-                  >
-                    <Text style={styles.modalClear}>Clear</Text>
-                  </TouchableOpacity>
-                ) : null}
-                <TouchableOpacity
-                  style={styles.modalCloseBtn}
-                  activeOpacity={0.75}
-                  onPress={() => setAccountTypeModalOpen(false)}
-                >
-                  <X size={18} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <ScrollView
-              style={styles.modalList}
-              contentContainerStyle={styles.modalListContent}
-              showsVerticalScrollIndicator={false}
+        <View style={styles.modalHeader}>
+          <View style={styles.modalTitleWrap}>
+            <Text style={styles.modalTitle}>Select Account Type</Text>
+            <Text style={styles.modalSub}>
+              Choose the bank account type shown on your invoices
+            </Text>
+          </View>
+          <View style={styles.modalActions}>
+            {accountType ? (
+              <TouchableOpacity
+                style={styles.modalClearPill}
+                activeOpacity={0.75}
+                onPress={() => {
+                  setAccountType('');
+                  closeAccountTypeSheet();
+                }}
+              >
+                <Text style={styles.modalClear}>Clear</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={styles.modalCloseBtn}
+              activeOpacity={0.75}
+              onPress={closeAccountTypeSheet}
             >
-              {ACCOUNT_TYPE_OPTIONS.map((option) => {
-                const isSelected = accountType === option.value;
-                return (
-                  <TouchableOpacity
-                    key={option.value}
-                    style={[
-                      styles.modalOption,
-                      isSelected && styles.modalOptionActive,
-                    ]}
-                    activeOpacity={0.78}
-                    onPress={() => {
-                      setAccountType(option.value);
-                      setAccountTypeModalOpen(false);
-                    }}
-                  >
-                    <View style={styles.modalOptionTextWrap}>
-                      <Text
-                        style={[
-                          styles.modalOptionText,
-                          isSelected && styles.modalOptionTextActive,
-                        ]}
-                      >
-                        {option.value}
-                      </Text>
-                      <Text style={styles.modalOptionSub}>
-                        {option.subtitle}
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        styles.radioCircle,
-                        isSelected && styles.radioCircleActive,
-                      ]}
-                    >
-                      {isSelected ? (
-                        <Check size={14} color={colors.surface} />
-                      ) : null}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </SafeAreaView>
+              <X size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
         </View>
-      </Modal>
+
+        <BottomSheetScrollView
+          contentContainerStyle={styles.modalListContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {ACCOUNT_TYPE_OPTIONS.map((option) => {
+            const isSelected = accountType === option.value;
+            return (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  styles.modalOption,
+                  isSelected && styles.modalOptionActive,
+                ]}
+                activeOpacity={0.78}
+                onPress={() => {
+                  setAccountType(option.value);
+                  closeAccountTypeSheet();
+                }}
+              >
+                <View style={styles.modalOptionTextWrap}>
+                  <Text
+                    style={[
+                      styles.modalOptionText,
+                      isSelected && styles.modalOptionTextActive,
+                    ]}
+                  >
+                    {option.value}
+                  </Text>
+                  <Text style={styles.modalOptionSub}>
+                    {option.subtitle}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.radioCircle,
+                    isSelected && styles.radioCircleActive,
+                  ]}
+                >
+                  {isSelected ? (
+                    <Check size={14} color={colors.surface} />
+                  ) : null}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </BottomSheetScrollView>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }
@@ -728,6 +741,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 10,
     paddingBottom: 4,
+  },
+  bottomSheetBg: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
   },
   sheetHandle: {
     width: 40,

@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { secureStorage } from '../../../core/storage/secureStorage';
 import { authStore, useAuthStore } from '../../../core/store/authStore';
 import { authApi } from '../api';
+import { settingsApi } from '../../settings/api';
+import type { BankDetails } from '../../settings/types';
 import { authLogger } from '../logs';
 import type { SendOtpPayload, VerifyOtpPayload } from '../types';
 
@@ -86,22 +88,84 @@ export type SaveProfileInput = {
   companyName: string;
   email: string;
   localLogoUri?: string | null;
+  proprietorName?: string;
+  phone?: string;
+  address?: string;
+  state?: string;
+  stateCode?: string;
+  gstin?: string | null;
+  pan?: string | null;
+  upiId?: string;
+  nonGstUpiId?: string;
+  bankDetails?: BankDetails;
+  localStampUri?: string | null;
+  localQrUri?: string | null;
+  localNonGstQrUri?: string | null;
 };
 
 export function useSaveProfile() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ companyName, email, localLogoUri }: SaveProfileInput) => {
+    mutationFn: async (input: SaveProfileInput) => {
+      const {
+        companyName,
+        email,
+        localLogoUri,
+        proprietorName,
+        phone,
+        address,
+        state,
+        stateCode,
+        gstin,
+        pan,
+        upiId,
+        nonGstUpiId,
+        bankDetails,
+        localStampUri,
+        localQrUri,
+        localNonGstQrUri,
+      } = input;
+
+      const settingsPayload: Record<string, unknown> = {
+        businessName: companyName,
+        email,
+      };
+      if (proprietorName !== undefined) settingsPayload.proprietorName = proprietorName;
+      if (phone !== undefined) settingsPayload.phone = phone;
+      if (address !== undefined) settingsPayload.address = address;
+      if (state !== undefined) settingsPayload.state = state;
+      if (stateCode !== undefined) settingsPayload.stateCode = stateCode;
+      if (gstin !== undefined) settingsPayload.gstin = gstin;
+      if (pan !== undefined) settingsPayload.pan = pan;
+      if (upiId !== undefined) settingsPayload.upiId = upiId;
+      if (nonGstUpiId !== undefined) settingsPayload.nonGstUpiId = nonGstUpiId;
+      if (bankDetails !== undefined) settingsPayload.bankDetails = bankDetails;
+
       const [profileRes, settingsRes] = await Promise.all([
         authApi.updateProfile({ name: companyName, email }),
-        authApi.updateBusinessSettings({ businessName: companyName, email }),
+        settingsApi.updateBusinessSettings(settingsPayload),
       ]);
 
       let latestSettings = settingsRes.data;
       if (localLogoUri && !localLogoUri.startsWith('http')) {
         const logoRes = await authApi.uploadBusinessLogo(localLogoUri);
         latestSettings = logoRes.data;
+      }
+      if (localStampUri && !localStampUri.startsWith('http')) {
+        const stampRes = await settingsApi.uploadStamp(localStampUri);
+        latestSettings = stampRes.data;
+      }
+      if (localQrUri && !localQrUri.startsWith('http')) {
+        const qrRes = await settingsApi.uploadPaymentQr(localQrUri, 'GST');
+        latestSettings = qrRes.data;
+      }
+      if (localNonGstQrUri && !localNonGstQrUri.startsWith('http')) {
+        const nonGstQrRes = await settingsApi.uploadPaymentQr(
+          localNonGstQrUri,
+          'NON_GST',
+        );
+        latestSettings = nonGstQrRes.data;
       }
 
       return { user: profileRes.data, settings: latestSettings };

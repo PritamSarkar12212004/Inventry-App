@@ -16,6 +16,8 @@ type AuthInputProps = {
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   editable?: boolean;
+  maxLength?: number;
+  multiline?: boolean;
   leftIcon?: React.ReactNode;
 };
 
@@ -27,6 +29,8 @@ export function AuthInput({
   keyboardType = 'default',
   autoCapitalize = 'sentences',
   editable = true,
+  maxLength,
+  multiline = false,
   leftIcon,
 }: AuthInputProps) {
   const [focused, setFocused] = useState(false);
@@ -56,6 +60,8 @@ export function AuthInput({
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           editable={editable}
+          maxLength={maxLength}
+          multiline={multiline}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         />

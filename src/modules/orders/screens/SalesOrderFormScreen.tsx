@@ -1,7 +1,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Switch,
@@ -14,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { AxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Trash2 } from 'lucide-react-native';
+import { QrCode, Trash2 } from 'lucide-react-native';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { popup } from '../../../core/store/popupStore';
 import { colors, fontSize, fontWeight, radius, spacing } from '../../../core/theme';
@@ -25,12 +27,7 @@ import { inventoryStyles } from '../../inventory/styles';
 import type { InventoryItem } from '../../inventory/types';
 import { CustomerPickerSheet } from '../components';
 import { useCreateSalesOrder } from '../hooks';
-import { BillingReadinessModal } from '../../settings/components/BillingReadinessModal';
 import { useBusinessSettings } from '../../settings/hooks';
-import {
-  evaluateBillingReadiness,
-  type SetupTargetScreen,
-} from '../../settings/utils/billingReadiness';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SalesOrderForm'>;
 
@@ -53,7 +50,9 @@ export function SalesOrderFormScreen({ navigation }: Props) {
   const [includeGst, setIncludeGst] = useState(false);
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<DraftOrderLine[]>([]);
-  const [readinessModalOpen, setReadinessModalOpen] = useState(false);
+  const [missingQrMode, setMissingQrMode] = useState<'GST' | 'NON_GST' | null>(
+    null,
+  );
 
   const { data: businessSettings, refetch: refetchBusinessSettings } =
     useBusinessSettings();
@@ -63,14 +62,6 @@ export function SalesOrderFormScreen({ navigation }: Props) {
     useCallback(() => {
       void refetchBusinessSettings();
     }, [refetchBusinessSettings]),
-  );
-
-  const billingReadiness = useMemo(
-    () =>
-      evaluateBillingReadiness(businessSettings, {
-        requireGst: includeGst,
-      }),
-    [businessSettings, includeGst],
   );
 
   const handleSelectCustomer = (cust: {
@@ -159,7 +150,35 @@ export function SalesOrderFormScreen({ navigation }: Props) {
     };
   }, [lines, includeGst]);
 
-  const submitOrder = () => {
+  const handleSubmit = () => {
+    if (!customerName.trim()) {
+      popup.error('Customer Name Required', 'Please enter customer name.');
+      return;
+    }
+    if (lines.length === 0) {
+      popup.error('Add Products', 'Please add at least 1 product.');
+      return;
+    }
+
+    if (businessSettings) {
+      const hasGstQr = Boolean(
+        businessSettings.upiId?.trim() ||
+          businessSettings.paymentQrUrl?.trim(),
+      );
+      const hasNonGstQr = Boolean(
+        businessSettings.nonGstUpiId?.trim() ||
+          businessSettings.nonGstPaymentQrUrl?.trim(),
+      );
+      if (includeGst && !hasGstQr) {
+        setMissingQrMode('GST');
+        return;
+      }
+      if (!includeGst && !hasNonGstQr) {
+        setMissingQrMode('NON_GST');
+        return;
+      }
+    }
+
     const itemsPayload = [];
     for (const line of lines) {
       const qty = Number(line.qtyText);
@@ -218,33 +237,6 @@ export function SalesOrderFormScreen({ navigation }: Props) {
         },
       },
     );
-  };
-
-  const handleSubmit = () => {
-    if (!customerName.trim()) {
-      popup.error('Customer Name Required', 'Please enter customer name.');
-      return;
-    }
-    if (lines.length === 0) {
-      popup.error('Add Products', 'Please add at least 1 product.');
-      return;
-    }
-
-    if (
-      businessSettings &&
-      (!billingReadiness.canCreateInvoice ||
-        billingReadiness.missingRecommended.length > 0)
-    ) {
-      setReadinessModalOpen(true);
-      return;
-    }
-
-    submitOrder();
-  };
-
-  const handleSetupNavigation = (target: SetupTargetScreen) => {
-    setReadinessModalOpen(false);
-    navigation.navigate(target);
   };
 
   return (
@@ -418,16 +410,53 @@ export function SalesOrderFormScreen({ navigation }: Props) {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <BillingReadinessModal
-        visible={readinessModalOpen}
-        readiness={billingReadiness}
-        onClose={() => setReadinessModalOpen(false)}
-        onSetupNow={handleSetupNavigation}
-        onContinueAnyway={() => {
-          setReadinessModalOpen(false);
-          submitOrder();
-        }}
-      />
+      <Modal
+        visible={missingQrMode !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMissingQrMode(null)}
+      >
+        <Pressable
+          style={styles.qrModalBackdrop}
+          onPress={() => setMissingQrMode(null)}
+        >
+          <Pressable style={styles.qrModalCard} onPress={() => {}}>
+            <View style={styles.qrModalIconWrap}>
+              <QrCode size={24} color={colors.primary} strokeWidth={2.2} />
+            </View>
+            <Text style={styles.qrModalTitle}>
+              {missingQrMode === 'GST'
+                ? 'GST Payment QR Required'
+                : 'Non-GST Payment QR Required'}
+            </Text>
+            <Text style={styles.qrModalMessage}>
+              {missingQrMode === 'GST'
+                ? 'Please upload your GST UPI ID or QR code before creating a GST invoice.'
+                : 'Please upload your Non-GST UPI ID or QR code before creating a Non-GST invoice.'}
+            </Text>
+
+            <View style={styles.qrModalActions}>
+              <TouchableOpacity
+                style={styles.qrModalCancelBtn}
+                activeOpacity={0.8}
+                onPress={() => setMissingQrMode(null)}
+              >
+                <Text style={styles.qrModalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.qrModalPrimaryBtn}
+                activeOpacity={0.85}
+                onPress={() => {
+                  setMissingQrMode(null);
+                  navigation.navigate('PaymentQr');
+                }}
+              >
+                <Text style={styles.qrModalPrimaryText}>Upload QR Now</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -658,5 +687,73 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: colors.textMuted,
     paddingVertical: spacing.xl,
+  },
+  qrModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  qrModalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 22,
+    alignItems: 'center',
+  },
+  qrModalIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  qrModalTitle: {
+    fontSize: 17,
+    fontWeight: fontWeight.bold,
+    color: '#0F172A',
+    textAlign: 'center',
+  },
+  qrModalMessage: {
+    fontSize: 13,
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  qrModalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 20,
+    width: '100%',
+  },
+  qrModalCancelBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrModalCancelText: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+    color: '#475569',
+  },
+  qrModalPrimaryBtn: {
+    flex: 1.4,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrModalPrimaryText: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    color: '#FFFFFF',
   },
 });
