@@ -165,11 +165,10 @@ export function GeneralExpensesScreen() {
   const { mutate: createCategory, isPending: isCreating } =
     useCreateExpenseCategory();
 
-  const categories = useMemo(() => {
-    const all = data?.pages.flatMap((p) => p.items) ?? [];
-    if (!selectedMonth) return all;
-    return all.filter((cat) => Number(cat.expenseCount || 0) > 0);
-  }, [data, selectedMonth]);
+  const categories = useMemo(
+    () => data?.pages.flatMap((p) => p.items) ?? [],
+    [data],
+  );
   const lastOverviewRef = useRef<ExpenseCategoryOverview | undefined>(undefined);
   const lastOverviewMonthKeyRef = useRef<string>('ALL');
   const currentMonthKey = selectedMonth
@@ -414,10 +413,12 @@ export function GeneralExpensesScreen() {
                   <Text style={styles.cardTitle} numberOfLines={1}>
                     {item.name}
                   </Text>
-                  <Text style={styles.cardMeta}>
-                    {item.titleCount ?? 0}{' '}
-                    {(item.titleCount ?? 0) === 1 ? 'item' : 'items'}
-                  </Text>
+                  {(item.expenseCount ?? 0) > 0 || (item.titleCount ?? 0) > 0 ? (
+                    <Text style={styles.cardMeta}>
+                      {item.titleCount ?? 0}{' '}
+                      {(item.titleCount ?? 0) === 1 ? 'item' : 'items'}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
 

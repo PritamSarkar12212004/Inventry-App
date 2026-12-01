@@ -77,6 +77,7 @@ type AnalyticsModuleCardProps = {
   kpis: [KpiItem, KpiItem, KpiItem];
   footerMeta: string;
   exportType: AnalyticsExportType;
+  hasData: boolean;
   isDownloading: boolean;
   onDownload: (type: AnalyticsExportType) => void;
   onPress: () => void;
@@ -90,10 +91,14 @@ function AnalyticsModuleCard({
   kpis,
   footerMeta,
   exportType,
+  hasData,
   isDownloading,
   onDownload,
   onPress,
 }: AnalyticsModuleCardProps) {
+  const isBtnDisabled = !hasData || isDownloading;
+  const btnColor = hasData ? accentColor : '#94A3B8';
+
   return (
     <TouchableOpacity
       style={styles.moduleCard}
@@ -114,12 +119,15 @@ function AnalyticsModuleCard({
         <TouchableOpacity
           style={[
             styles.excelBtn,
-            { borderColor: `${accentColor}40`, backgroundColor: accentBg },
+            hasData
+              ? { borderColor: `${accentColor}40`, backgroundColor: accentBg }
+              : styles.excelBtnDisabled,
           ]}
           activeOpacity={0.75}
-          disabled={isDownloading}
+          disabled={isBtnDisabled}
           onPress={(e) => {
             e.stopPropagation();
+            if (!hasData) return;
             onDownload(exportType);
           }}
         >
@@ -127,8 +135,8 @@ function AnalyticsModuleCard({
             <ActivityIndicator size="small" color={accentColor} />
           ) : (
             <>
-              <Download size={13} color={accentColor} strokeWidth={2.4} />
-              <Text style={[styles.excelBtnText, { color: accentColor }]}>
+              <Download size={13} color={btnColor} strokeWidth={2.4} />
+              <Text style={[styles.excelBtnText, { color: btnColor }]}>
                 Excel
               </Text>
             </>
@@ -343,6 +351,33 @@ export function AnalyticsScreen() {
   const isProfit = (hero?.netProfit ?? 0) >= 0;
   const collectionPct = Math.min(100, Math.max(0, hero?.collectionRatePct ?? 0));
 
+  const hasProfitData =
+    (cards?.profit.income ?? 0) > 0 ||
+    (cards?.profit.spend ?? 0) > 0 ||
+    (cards?.profit.monthsCount ?? 0) > 0;
+  const hasSalesData =
+    (cards?.sales.invoiceCount ?? 0) > 0 || (cards?.sales.billed ?? 0) > 0;
+  const hasPendingData =
+    (cards?.pending.partyCount ?? 0) > 0 || (cards?.pending.totalDue ?? 0) > 0;
+  const hasPurchaseData =
+    (cards?.purchase.billCount ?? 0) > 0 ||
+    (cards?.purchase.totalAmount ?? 0) > 0;
+  const hasManpowerData =
+    (cards?.manpower.entryCount ?? 0) > 0 ||
+    (cards?.manpower.totalAmount ?? 0) > 0;
+  const hasExpensesData =
+    (cards?.generalExpenses.entryCount ?? 0) > 0 ||
+    (cards?.generalExpenses.totalAmount ?? 0) > 0;
+  const hasStockData = (cards?.stock.totalSkus ?? 0) > 0;
+  const hasAnyData =
+    hasProfitData ||
+    hasSalesData ||
+    hasPendingData ||
+    hasPurchaseData ||
+    hasManpowerData ||
+    hasExpensesData ||
+    hasStockData;
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -374,9 +409,12 @@ export function AnalyticsScreen() {
           </View>
 
           <TouchableOpacity
-            style={styles.masterBtn}
+            style={[
+              styles.masterBtn,
+              !hasAnyData && styles.masterBtnDisabled,
+            ]}
             activeOpacity={0.85}
-            disabled={downloadingType !== null}
+            disabled={!hasAnyData || downloadingType !== null}
             onPress={() => handleDownload('ALL')}
           >
             {downloadingType === 'ALL' ? (
@@ -574,6 +612,7 @@ export function AnalyticsScreen() {
           ]}
           footerMeta={`${cards?.profit.monthsCount ?? 0} Months • ${cards?.profit.profitMarginPct ?? 0}% Margin`}
           exportType="PROFIT"
+          hasData={hasProfitData}
           isDownloading={downloadingType === 'PROFIT'}
           onDownload={handleDownload}
           onPress={() => navigation.navigate('FinancialOverviewDetail')}
@@ -600,6 +639,7 @@ export function AnalyticsScreen() {
           ]}
           footerMeta={`${cards?.sales.invoiceCount ?? 0} Invoices • ${cards?.sales.collectionRatePct ?? 0}% Collected`}
           exportType="SALES"
+          hasData={hasSalesData}
           isDownloading={downloadingType === 'SALES'}
           onDownload={handleDownload}
           onPress={() => navigation.navigate('SalesOverviewDetail')}
@@ -632,6 +672,7 @@ export function AnalyticsScreen() {
           ]}
           footerMeta="Party-wise pending bills & ageing"
           exportType="PENDING"
+          hasData={hasPendingData}
           isDownloading={downloadingType === 'PENDING'}
           onDownload={handleDownload}
           onPress={() => navigation.navigate('Finance')}
@@ -650,6 +691,7 @@ export function AnalyticsScreen() {
           ]}
           footerMeta={`${cards?.purchase.billCount ?? 0} Bills • ${cards?.purchase.supplierCount ?? 0} Suppliers`}
           exportType="PURCHASE"
+          hasData={hasPurchaseData}
           isDownloading={downloadingType === 'PURCHASE'}
           onDownload={handleDownload}
           onPress={() => navigation.navigate('SupplierOverviewDetail')}
@@ -679,6 +721,7 @@ export function AnalyticsScreen() {
           ]}
           footerMeta={`${cards?.manpower.workerCount ?? 0} Workers • ${cards?.manpower.entryCount ?? 0} Entries`}
           exportType="MANPOWER"
+          hasData={hasManpowerData}
           isDownloading={downloadingType === 'MANPOWER'}
           onDownload={handleDownload}
           onPress={() =>
@@ -708,6 +751,7 @@ export function AnalyticsScreen() {
           ]}
           footerMeta={`${cards?.generalExpenses.entryCount ?? 0} Recorded Expenses`}
           exportType="EXPENSES"
+          hasData={hasExpensesData}
           isDownloading={downloadingType === 'EXPENSES'}
           onDownload={handleDownload}
           onPress={() => navigation.navigate('GeneralExpensesOverview')}
@@ -738,6 +782,7 @@ export function AnalyticsScreen() {
           ]}
           footerMeta={`${cards?.stock.totalStockQty ?? 0} Total Units • ${cards?.stock.outOfStockCount ?? 0} Out of Stock`}
           exportType="STOCK"
+          hasData={hasStockData}
           isDownloading={downloadingType === 'STOCK'}
           onDownload={handleDownload}
           onPress={() => navigation.navigate('StockOverviewDetail')}
@@ -844,10 +889,13 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: '#2563EB',
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    height: 36,
     borderRadius: 10,
-    minWidth: 112,
+    minWidth: 116,
     justifyContent: 'center',
+  },
+  masterBtnDisabled: {
+    opacity: 0.45,
   },
   masterBtnText: {
     fontSize: 12,
@@ -1058,9 +1106,9 @@ const styles = StyleSheet.create({
 
   // Section Header
   sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 2,
     marginTop: 4,
     paddingHorizontal: 2,
   },
@@ -1114,11 +1162,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    height: 32,
     borderRadius: 8,
     borderWidth: 1,
-    minWidth: 72,
+    minWidth: 74,
     justifyContent: 'center',
+  },
+  excelBtnDisabled: {
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
+    opacity: 0.65,
   },
   excelBtnText: {
     fontSize: 12,
