@@ -1,36 +1,27 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Bell, Building2, Download, Share2 } from 'lucide-react-native';
-import type { AxiosError } from 'axios';
-import { apiPost, getApiOrigin } from '../api';
+import { Bell, Building2, Share2 } from 'lucide-react-native';
+import { getApiOrigin } from '../api';
 import type { RootStackParamList } from '../navigation/types';
 import { popup } from '../store/popupStore';
 import { useStockSelectionStore } from '../store/stockSelectionStore';
 import { colors, fontSize, fontWeight, radius, spacing } from '../theme';
 import { useBusinessSettings, useMe } from '../../modules/auth/hooks';
-import { IosLoader } from './IosLoader';
 import { SkeletonBox } from './SkeletonBox';
 
-export type ExcelExportTarget = 'STOCK' | 'SALES' | 'FINANCE';
-
 type MainHeaderProps = {
-  exportTarget?: ExcelExportTarget | null;
   onPressNotification?: () => void;
 };
 
-export function MainHeader({
-  exportTarget = null,
-  onPressNotification,
-}: MainHeaderProps) {
+export function MainHeader({ onPressNotification }: MainHeaderProps) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { data: business, isLoading: isLoadingBusiness } = useBusinessSettings();
   const { data: user, isLoading: isLoadingMe } = useMe();
   const { selectedCount } = useStockSelectionStore();
-  const [isDownloading, setIsDownloading] = useState(false);
 
   const handlePressNotification = () => {
     if (onPressNotification) {
@@ -48,32 +39,6 @@ export function MainHeader({
       'Share Stock (Under Development)',
       `Sharing ${selectedCount} selected item${selectedCount === 1 ? '' : 's'} with stock name, code & quantity is currently under development.`,
     );
-  };
-
-  const handlePressDownload = async () => {
-    if (!exportTarget || isDownloading) return;
-    setIsDownloading(true);
-    try {
-      const res = await apiPost<
-        { success: boolean; message?: string },
-        { type: ExcelExportTarget }
-      >('/reports/excel-whatsapp', { type: exportTarget });
-      popup.success(
-        'Sent on WhatsApp',
-        res.message || "Excel download link sent to owner's WhatsApp.",
-      );
-    } catch (err) {
-      const axiosErr = err as AxiosError<{ message?: string }>;
-      popup.error(
-        'Export Failed',
-        axiosErr.response?.data?.message ||
-          (err instanceof Error
-            ? err.message
-            : 'Unable to send Excel report.'),
-      );
-    } finally {
-      setIsDownloading(false);
-    }
   };
 
   const origin = getApiOrigin();
@@ -123,19 +88,6 @@ export function MainHeader({
           >
             <Share2 size={17} color={colors.primary} />
             <Text style={styles.shareCountText}>{selectedCount}</Text>
-          </TouchableOpacity>
-        ) : exportTarget ? (
-          <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={handlePressDownload}
-            disabled={isDownloading}
-            activeOpacity={0.75}
-          >
-            {isDownloading ? (
-              <IosLoader size={18} color={colors.primary} />
-            ) : (
-              <Download size={19} color={colors.textPrimary} />
-            )}
           </TouchableOpacity>
         ) : (
           <TouchableOpacity

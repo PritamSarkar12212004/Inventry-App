@@ -2076,7 +2076,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
+    borderBottomColor: '#F1F5F9',
     gap: spacing.sm,
   },
   accountSheetTitleWrap: {
@@ -2101,7 +2101,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
     borderRadius: radius.full,
-    backgroundColor: colors.dangerSoft,
+    backgroundColor: '#FEF2F2',
   },
   accountSheetClear: {
     fontSize: fontSize.xs,
@@ -2130,7 +2130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.borderLight,
+    borderColor: '#F1F5F9',
     backgroundColor: colors.surface,
     gap: spacing.md,
   },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DrawerActions } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -16,7 +16,7 @@ import type {
   SalesTopTabsParamList,
   StockTopTabsParamList,
 } from './types';
-import { MainHeader, type ExcelExportTarget } from '../components/MainHeader';
+import { MainHeader } from '../components/MainHeader';
 import { colors, fontSize, fontWeight, radius, shadows } from '../theme';
 import { ProfileTabScreen } from '../../modules/auth';
 import { DashboardScreen } from '../../modules/dashboard';
@@ -162,28 +162,11 @@ const renderMenuIcon = ({ focused, color, size }: TabIconProps) => (
 export function MainTabs() {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 10);
-  const [activeTab, setActiveTab] = useState<string>('HomeTab');
-
-  const exportTarget: ExcelExportTarget | null =
-    activeTab === 'StockTab'
-      ? 'STOCK'
-      : activeTab === 'SalesTab'
-        ? 'SALES'
-        : null;
 
   return (
     <View style={styles.wrapper}>
-      <MainHeader exportTarget={exportTarget} />
+      <MainHeader />
       <BottomTab.Navigator
-        screenListeners={{
-          state: (e) => {
-            const tabState = e.data.state;
-            const currentRoute = tabState?.routes[tabState.index ?? 0]?.name;
-            if (currentRoute) {
-              setActiveTab(currentRoute);
-            }
-          },
-        }}
         screenOptions={{
           headerShown: false,
           lazy: true,
