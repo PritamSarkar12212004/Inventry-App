@@ -11,7 +11,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronRight, Receipt, Users } from 'lucide-react-native';
 import type { RootStackParamList } from '../../../core/navigation/types';
-import { useBusinessSettings } from '../../settings';
 import {
   colors,
   fontSize,
@@ -25,8 +24,6 @@ type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function ExpensesHubScreen() {
   const navigation = useNavigation<NavProp>();
-  const { data: business } = useBusinessSettings();
-  const showManpower = business?.enabledModules?.manpowerExpenses !== false;
 
   const items = [
     {
@@ -36,17 +33,13 @@ export function ExpensesHubScreen() {
       icon: Receipt,
       onPress: () => navigation.navigate('GeneralExpenses'),
     },
-    ...(showManpower
-      ? [
-          {
-            key: 'manpower',
-            title: 'Manpower Expenses',
-            subtitle: 'Labour wages, daily staff & manpower costs',
-            icon: Users,
-            onPress: () => navigation.navigate('ManpowerExpenses'),
-          },
-        ]
-      : []),
+    {
+      key: 'manpower',
+      title: 'Manpower Expenses',
+      subtitle: 'Labour wages, daily staff & manpower costs',
+      icon: Users,
+      onPress: () => navigation.navigate('ManpowerExpenses'),
+    },
   ];
 
   return (

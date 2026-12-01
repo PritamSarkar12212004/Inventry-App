@@ -11,19 +11,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
-  AlertTriangle,
   BarChart3,
-  Barcode,
   BellRing,
   Building2,
   ChevronRight,
-  ClipboardCheck,
-  Factory,
   LogOut,
   Mail,
   Phone,
-  SlidersHorizontal,
-  Trash2,
   User,
   Users,
   Wallet,
@@ -32,14 +26,8 @@ import { API_ORIGIN } from '../../../core/api';
 import { IosConfirmModal } from '../../../core/components/IosConfirmModal';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { authStore } from '../../../core/store/authStore';
-import { popup } from '../../../core/store/popupStore';
 import { colors, fontSize, fontWeight, radius, spacing } from '../../../core/theme';
-import {
-  useBusinessSettings,
-  useDeleteAccount,
-  useLogout,
-  useMe,
-} from '../hooks';
+import { useBusinessSettings, useLogout, useMe } from '../hooks';
 import { ProfileTabSkeleton } from '../skeletons';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -53,10 +41,7 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
   const { data: user, isLoading: isLoadingMe } = useMe();
   const { data: business, isLoading: isLoadingBusiness } = useBusinessSettings();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
-  const { mutate: deleteAccount, isPending: isDeletingAccount } =
-    useDeleteAccount();
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   if ((isLoadingMe && !user) || (isLoadingBusiness && !business)) {
     return (
@@ -65,18 +50,6 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
       </View>
     );
   }
-
-  const isOwnerOrManager =
-    !user?.role || user.role === 'OWNER' || user.role === 'MANAGER';
-  const isOwner = !user?.role || user.role === 'OWNER';
-
-  const modules = {
-    manufacturing: business?.enabledModules?.manufacturing !== false,
-    returnsDamage: business?.enabledModules?.returnsDamage !== false,
-    grnDispatch: business?.enabledModules?.grnDispatch !== false,
-    analytics: business?.enabledModules?.analytics !== false,
-  };
-  const showOperationsSection = true;
 
   const companyName =
     business?.businessName || user?.name || 'WishBox Inventory';
@@ -97,17 +70,8 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
     });
   };
 
-  const handleConfirmDeleteAccount = () => {
-    setDeleteModalOpen(false);
-    deleteAccount(undefined, {
-      onError: (err: any) => {
-        popup.error(
-          'Deletion Failed',
-          err?.response?.data?.message || 'Could not delete account right now.',
-        );
-      },
-    });
-  };
+  const isOwnerOrManager =
+    !user?.role || user.role === 'OWNER' || user.role === 'MANAGER';
 
   const handleNavigate = (
     screen:
@@ -116,12 +80,7 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
       | 'Finance'
       | 'BusinessHub'
       | 'Reminders'
-      | 'ManageModules'
-      | 'StaffManagement'
-      | 'BarcodeLookup'
-      | 'Manufacturing'
-      | 'ReturnsDamage'
-      | 'GrnForm',
+      | 'StaffManagement',
   ) => {
     onCloseDrawer?.();
     navigation.navigate(screen);
@@ -166,151 +125,46 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
           </View>
         </View>
 
-        {/* Factory & Operations */}
-        {showOperationsSection ? (
-          <>
-            <Text style={styles.sectionLabel}>FACTORY & OPERATIONS</Text>
-            <View style={[styles.menuGroup, { marginBottom: spacing.md }]}>
-              {modules.manufacturing ? (
-                <TouchableOpacity
-                  style={styles.menuRow}
-                  activeOpacity={0.75}
-                  onPress={() => handleNavigate('Manufacturing')}
-                >
-                  <View style={styles.iconBox}>
-                    <Factory size={19} color={colors.primary} />
-                  </View>
-                  <View style={styles.menuInfo}>
-                    <Text style={styles.menuTitle}>Manufacturing</Text>
-                    <Text style={styles.menuSub}>
-                      Production batches & raw material usage
-                    </Text>
-                  </View>
-                  <ChevronRight size={18} color={colors.textMuted} />
-                </TouchableOpacity>
-              ) : null}
-
-              {modules.manufacturing && modules.returnsDamage ? (
-                <View style={styles.divider} />
-              ) : null}
-
-              {modules.returnsDamage ? (
-                <TouchableOpacity
-                  style={styles.menuRow}
-                  activeOpacity={0.75}
-                  onPress={() => handleNavigate('ReturnsDamage')}
-                >
-                  <View style={styles.iconBox}>
-                    <AlertTriangle size={19} color={colors.primary} />
-                  </View>
-                  <View style={styles.menuInfo}>
-                    <Text style={styles.menuTitle}>Returns & Damage</Text>
-                    <Text style={styles.menuSub}>
-                      Wastage, damaged stock & customer returns
-                    </Text>
-                  </View>
-                  <ChevronRight size={18} color={colors.textMuted} />
-                </TouchableOpacity>
-              ) : null}
-
-              {(modules.manufacturing || modules.returnsDamage) &&
-              modules.grnDispatch ? (
-                <View style={styles.divider} />
-              ) : null}
-
-              {modules.grnDispatch ? (
-                <TouchableOpacity
-                  style={styles.menuRow}
-                  activeOpacity={0.75}
-                  onPress={() => handleNavigate('GrnForm')}
-                >
-                  <View style={styles.iconBox}>
-                    <ClipboardCheck size={19} color={colors.primary} />
-                  </View>
-                  <View style={styles.menuInfo}>
-                    <Text style={styles.menuTitle}>Receive Maal (GRN)</Text>
-                    <Text style={styles.menuSub}>
-                      Incoming supplier goods & stock receipts
-                    </Text>
-                  </View>
-                  <ChevronRight size={18} color={colors.textMuted} />
-                </TouchableOpacity>
-              ) : null}
-
-              {modules.manufacturing ||
-              modules.returnsDamage ||
-              modules.grnDispatch ? (
-                <View style={styles.divider} />
-              ) : null}
-
-              <TouchableOpacity
-                style={styles.menuRow}
-                activeOpacity={0.75}
-                onPress={() => handleNavigate('BarcodeLookup')}
-              >
-                <View style={styles.iconBox}>
-                  <Barcode size={19} color={colors.primary} />
-                </View>
-                <View style={styles.menuInfo}>
-                  <Text style={styles.menuTitle}>Barcode & QR Labels</Text>
-                  <Text style={styles.menuSub}>
-                    Scan product codes & share printable QR labels
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-          </>
-        ) : null}
-
         {/* Settings List */}
         <Text style={styles.sectionLabel}>ACCOUNT & SETTINGS</Text>
         <View style={styles.menuGroup}>
-          {isOwnerOrManager && modules.analytics ? (
-            <>
-              <TouchableOpacity
-                style={styles.menuRow}
-                activeOpacity={0.75}
-                onPress={() => handleNavigate('Analytics')}
-              >
-                <View style={styles.iconBox}>
-                  <BarChart3 size={19} color={colors.primary} />
-                </View>
-                <View style={styles.menuInfo}>
-                  <Text style={styles.menuTitle}>Analytics & Excel</Text>
-                  <Text style={styles.menuSub}>
-                    Business insights & report downloads
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={colors.textMuted} />
-              </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.menuRow}
+            activeOpacity={0.75}
+            onPress={() => handleNavigate('Analytics')}
+          >
+            <View style={styles.iconBox}>
+              <BarChart3 size={19} color={colors.primary} />
+            </View>
+            <View style={styles.menuInfo}>
+              <Text style={styles.menuTitle}>Analytics & Excel</Text>
+              <Text style={styles.menuSub}>
+                Business insights & report downloads
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
 
-              <View style={styles.divider} />
-            </>
-          ) : null}
+          <View style={styles.divider} />
 
-          {isOwnerOrManager ? (
-            <>
-              <TouchableOpacity
-                style={styles.menuRow}
-                activeOpacity={0.75}
-                onPress={() => handleNavigate('Finance')}
-              >
-                <View style={styles.iconBox}>
-                  <Wallet size={19} color={colors.primary} />
-                </View>
-                <View style={styles.menuInfo}>
-                  <Text style={styles.menuTitle}>Finance</Text>
-                  <Text style={styles.menuSub}>
-                    Pending payments & financial overview
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={colors.textMuted} />
-              </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.menuRow}
+            activeOpacity={0.75}
+            onPress={() => handleNavigate('Finance')}
+          >
+            <View style={styles.iconBox}>
+              <Wallet size={19} color={colors.primary} />
+            </View>
+            <View style={styles.menuInfo}>
+              <Text style={styles.menuTitle}>Finance</Text>
+              <Text style={styles.menuSub}>
+                Pending payments & financial overview
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
 
-              <View style={styles.divider} />
-            </>
-          ) : null}
+          <View style={styles.divider} />
 
           <TouchableOpacity
             style={styles.menuRow}
@@ -332,26 +186,6 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
           {isOwnerOrManager ? (
             <>
               <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuRow}
-                activeOpacity={0.75}
-                onPress={() => handleNavigate('BusinessHub')}
-              >
-                <View style={styles.iconBox}>
-                  <Building2 size={19} color={colors.primary} />
-                </View>
-                <View style={styles.menuInfo}>
-                  <Text style={styles.menuTitle}>Business & Billing</Text>
-                  <Text style={styles.menuSub}>
-                    Info, bank, stamp, QR & sample PDF
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={colors.textMuted} />
-              </TouchableOpacity>
-
-              <View style={styles.divider} />
-
               <TouchableOpacity
                 style={styles.menuRow}
                 activeOpacity={0.75}
@@ -363,54 +197,54 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
                 <View style={styles.menuInfo}>
                   <Text style={styles.menuTitle}>Staff & Worker Access</Text>
                   <Text style={styles.menuSub}>
-                    Add managers, billing & godown staff
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={colors.textMuted} />
-              </TouchableOpacity>
-
-              <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuRow}
-                activeOpacity={0.75}
-                onPress={() => handleNavigate('Reminders')}
-              >
-                <View style={styles.iconBox}>
-                  <BellRing size={19} color={colors.primary} />
-                </View>
-                <View style={styles.menuInfo}>
-                  <Text style={styles.menuTitle}>Reminders</Text>
-                  <Text style={styles.menuSub}>
-                    Payment & low stock alerts
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={colors.textMuted} />
-              </TouchableOpacity>
-
-              <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuRow}
-                activeOpacity={0.75}
-                onPress={() => handleNavigate('ManageModules')}
-              >
-                <View style={styles.iconBox}>
-                  <SlidersHorizontal size={19} color={colors.primary} />
-                </View>
-                <View style={styles.menuInfo}>
-                  <Text style={styles.menuTitle}>Manage App Modules</Text>
-                  <Text style={styles.menuSub}>
-                    Turn features ON or OFF anytime
+                    Add managers, billing & godown staff by phone
                   </Text>
                 </View>
                 <ChevronRight size={18} color={colors.textMuted} />
               </TouchableOpacity>
             </>
           ) : null}
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            activeOpacity={0.75}
+            onPress={() => handleNavigate('BusinessHub')}
+          >
+            <View style={styles.iconBox}>
+              <Building2 size={19} color={colors.primary} />
+            </View>
+            <View style={styles.menuInfo}>
+              <Text style={styles.menuTitle}>Business & Billing</Text>
+              <Text style={styles.menuSub}>
+                Info, bank, stamp, QR & sample PDF
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            activeOpacity={0.75}
+            onPress={() => handleNavigate('Reminders')}
+          >
+            <View style={styles.iconBox}>
+              <BellRing size={19} color={colors.primary} />
+            </View>
+            <View style={styles.menuInfo}>
+              <Text style={styles.menuTitle}>Reminders</Text>
+              <Text style={styles.menuSub}>
+                Payment & low stock alerts
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
         </View>
 
-        {/* Logout & Delete Account */}
+        {/* Logout */}
         <View style={styles.logoutGroup}>
           <TouchableOpacity
             style={styles.menuRow}
@@ -428,31 +262,6 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
               <Text style={styles.menuSub}>Sign out from this device</Text>
             </View>
           </TouchableOpacity>
-
-          {isOwner ? (
-            <>
-              <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuRow}
-                activeOpacity={0.75}
-                onPress={() => setDeleteModalOpen(true)}
-                disabled={isDeletingAccount}
-              >
-                <View style={styles.logoutIconBox}>
-                  <Trash2 size={19} color={colors.danger} />
-                </View>
-                <View style={styles.menuInfo}>
-                  <Text style={styles.logoutText}>
-                    {isDeletingAccount ? 'Deleting account...' : 'Delete Account'}
-                  </Text>
-                  <Text style={styles.menuSub}>
-                    Deactivate account & sign out all devices
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </>
-          ) : null}
         </View>
 
         <Text style={styles.versionFooter}>Inventory App • v1.0.1</Text>
@@ -465,15 +274,6 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
         confirmText="Log Out"
         onCancel={() => setLogoutModalOpen(false)}
         onConfirm={handleConfirmLogout}
-      />
-
-      <IosConfirmModal
-        visible={deleteModalOpen}
-        title="Delete Account?"
-        message="Your account will be deactivated and signed out from all devices. Are you sure you want to continue?"
-        confirmText="Delete Account"
-        onCancel={() => setDeleteModalOpen(false)}
-        onConfirm={handleConfirmDeleteAccount}
       />
     </SafeAreaView>
   );

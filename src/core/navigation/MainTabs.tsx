@@ -19,7 +19,6 @@ import type {
 import { MainHeader } from '../components/MainHeader';
 import { colors, fontSize, fontWeight, radius, shadows } from '../theme';
 import { ProfileTabScreen, useMe } from '../../modules/auth';
-import { useBusinessSettings } from '../../modules/settings';
 import { DashboardScreen } from '../../modules/dashboard';
 import { AllStockScreen, LowStockScreen } from '../../modules/inventory';
 import { CustomersScreen, SalesOrdersScreen } from '../../modules/orders';
@@ -80,9 +79,6 @@ function StockTopTabs() {
 }
 
 function SalesTopTabs() {
-  const { data: business } = useBusinessSettings();
-  const showSuppliers = business?.enabledModules?.suppliers !== false;
-
   return (
     <SalesTopTab.Navigator
       screenOptions={{
@@ -100,13 +96,11 @@ function SalesTopTabs() {
         options={{ title: 'Customers' }}
         component={CustomersScreen}
       />
-      {showSuppliers ? (
-        <SalesTopTab.Screen
-          name="Suppliers"
-          options={{ title: 'Suppliers' }}
-          component={SuppliersPurchasesScreen}
-        />
-      ) : null}
+      <SalesTopTab.Screen
+        name="Suppliers"
+        options={{ title: 'Suppliers' }}
+        component={SuppliersPurchasesScreen}
+      />
     </SalesTopTab.Navigator>
   );
 }

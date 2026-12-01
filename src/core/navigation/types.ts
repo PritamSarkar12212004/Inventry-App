@@ -71,11 +71,7 @@ export type RootStackParamList = {
   ManpowerExpenses: undefined;
   BusinessHub: undefined;
   BusinessSettings: undefined;
-  ManageModules: undefined;
   StaffManagement: undefined;
-  BarcodeLookup: undefined;
-  Manufacturing: undefined;
-  ReturnsDamage: undefined;
   PaymentQr: undefined;
   Reminders: undefined;
   PaymentReminder: undefined;

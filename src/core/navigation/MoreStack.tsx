@@ -7,9 +7,6 @@ import type { MoreStackParamList } from './types';
 import { PlaceholderScreen } from './PlaceholderScreen';
 import { colors, fontSize, fontWeight, radius, spacing } from '../theme';
 import { BusinessSettingsScreen } from '../../modules/settings';
-import { ManufacturingScreen } from '../../modules/manufacturing';
-import { ReturnsDamageScreen } from '../../modules/returns-damage';
-import { FinancialScreen } from '../../modules/financial';
 
 const Stack = createNativeStackNavigator<MoreStackParamList>();
 
@@ -37,6 +34,9 @@ function MoreMenuScreen({ navigation }: MoreMenuProps) {
     </View>
   );
 }
+const ManufacturingScreen = () => <PlaceholderScreen title="Manufacturing" />;
+const ReturnsDamageScreen = () => <PlaceholderScreen title="Returns & Damage" />;
+const FinancialScreen = () => <PlaceholderScreen title="Financials & Expenses" />;
 const ReportsScreen = () => <PlaceholderScreen title="Reports" />;
 const SessionsScreen = () => <PlaceholderScreen title="Active Sessions" />;
 

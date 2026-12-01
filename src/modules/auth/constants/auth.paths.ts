@@ -4,7 +4,6 @@ export const AUTH_PATHS = {
   verifyOtp: '/auth/verify-otp',
   refresh: '/auth/refresh',
   logout: '/auth/logout',
-  deleteAccount: '/auth/account',
   me: '/auth/me',
   profile: '/auth/profile',
   businessSettings: '/settings',

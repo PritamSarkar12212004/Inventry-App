@@ -13,21 +13,13 @@ import { ProfileScreen, StaffManagementScreen } from '../../modules/auth';
 import {
   BusinessHubScreen,
   BusinessSettingsScreen,
-  ManageModulesScreen,
   PaymentQrScreen,
   PaymentReminderScreen,
   RemindersScreen,
   SamplePdfScreen,
   StockReminderScreen,
 } from '../../modules/settings';
-import { ManufacturingScreen } from '../../modules/manufacturing';
 import {
-  DamageFormScreen,
-  ReturnsDamageScreen,
-} from '../../modules/returns-damage';
-import { GrnFormScreen } from '../../modules/purchases';
-import {
-  BarcodeLookupScreen,
   ProductDetailScreen,
   ProductFormScreen,
   PurchaseReceiptDetailScreen,
@@ -283,29 +275,9 @@ export default function RootNavigator() {
               options={{ title: 'Business Info' }}
             />
             <RootStack.Screen
-              name="ManageModules"
-              component={ManageModulesScreen}
-              options={{ title: 'Manage App Modules' }}
-            />
-            <RootStack.Screen
               name="StaffManagement"
               component={StaffManagementScreen}
               options={{ title: 'Staff & Worker Access' }}
-            />
-            <RootStack.Screen
-              name="BarcodeLookup"
-              component={BarcodeLookupScreen}
-              options={{ title: 'Barcode & QR Labels' }}
-            />
-            <RootStack.Screen
-              name="Manufacturing"
-              component={ManufacturingScreen}
-              options={{ title: 'Manufacturing' }}
-            />
-            <RootStack.Screen
-              name="ReturnsDamage"
-              component={ReturnsDamageScreen}
-              options={{ title: 'Returns & Damage' }}
             />
             <RootStack.Screen
               name="PaymentQr"
@@ -331,16 +303,6 @@ export default function RootNavigator() {
               name="StockReminder"
               component={StockReminderScreen}
               options={{ title: 'Stock Reminders' }}
-            />
-            <RootStack.Screen
-              name="GrnForm"
-              component={GrnFormScreen}
-              options={{ title: 'Receive Maal (GRN)', presentation: 'modal' }}
-            />
-            <RootStack.Screen
-              name="DamageForm"
-              component={DamageFormScreen}
-              options={{ title: 'Report Damage', presentation: 'modal' }}
             />
           </>
         )}
