@@ -9,17 +9,25 @@ import { PlaceholderScreen } from './PlaceholderScreen';
 import { IosLoader } from '../components/IosLoader';
 import { colors, fontWeight } from '../theme';
 import { authStore, useAuthStore } from '../store/authStore';
-import { ProfileScreen } from '../../modules/auth';
+import { ProfileScreen, StaffManagementScreen } from '../../modules/auth';
 import {
   BusinessHubScreen,
   BusinessSettingsScreen,
+  ManageModulesScreen,
   PaymentQrScreen,
   PaymentReminderScreen,
   RemindersScreen,
   SamplePdfScreen,
   StockReminderScreen,
 } from '../../modules/settings';
+import { ManufacturingScreen } from '../../modules/manufacturing';
 import {
+  DamageFormScreen,
+  ReturnsDamageScreen,
+} from '../../modules/returns-damage';
+import { GrnFormScreen } from '../../modules/purchases';
+import {
+  BarcodeLookupScreen,
   ProductDetailScreen,
   ProductFormScreen,
   PurchaseReceiptDetailScreen,
@@ -96,8 +104,6 @@ const navTheme = {
 const InvoiceDetailScreen = () => (
   <PlaceholderScreen title="Invoice Detail & PDF" />
 );
-const GrnFormScreen = () => <PlaceholderScreen title="Create / Confirm GRN" />;
-const DamageFormScreen = () => <PlaceholderScreen title="Report Damage" />;
 
 export default function RootNavigator() {
   const { isAuthenticated, isProfileCompleted, isHydrating } = useAuthStore();
@@ -275,6 +281,31 @@ export default function RootNavigator() {
               name="BusinessSettings"
               component={BusinessSettingsScreen}
               options={{ title: 'Business Info' }}
+            />
+            <RootStack.Screen
+              name="ManageModules"
+              component={ManageModulesScreen}
+              options={{ title: 'Manage App Modules' }}
+            />
+            <RootStack.Screen
+              name="StaffManagement"
+              component={StaffManagementScreen}
+              options={{ title: 'Staff & Worker Access' }}
+            />
+            <RootStack.Screen
+              name="BarcodeLookup"
+              component={BarcodeLookupScreen}
+              options={{ title: 'Barcode & QR Labels' }}
+            />
+            <RootStack.Screen
+              name="Manufacturing"
+              component={ManufacturingScreen}
+              options={{ title: 'Manufacturing' }}
+            />
+            <RootStack.Screen
+              name="ReturnsDamage"
+              component={ReturnsDamageScreen}
+              options={{ title: 'Returns & Damage' }}
             />
             <RootStack.Screen
               name="PaymentQr"

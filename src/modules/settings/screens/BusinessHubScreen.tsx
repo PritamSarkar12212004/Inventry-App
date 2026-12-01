@@ -14,6 +14,8 @@ import {
   ChevronRight,
   FileText,
   QrCode,
+  SlidersHorizontal,
+  Users,
 } from 'lucide-react-native';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import {
@@ -51,6 +53,20 @@ export function BusinessHubScreen() {
       subtitle: 'Preview GST & Non-GST invoices',
       icon: FileText,
       onPress: () => navigation.navigate('SamplePdf'),
+    },
+    {
+      key: 'modules',
+      title: 'Manage App Modules',
+      subtitle: 'Turn ON/OFF Manufacturing, Manpower, Suppliers & more',
+      icon: SlidersHorizontal,
+      onPress: () => navigation.navigate('ManageModules'),
+    },
+    {
+      key: 'staff',
+      title: 'Staff & Worker Access',
+      subtitle: 'Add managers, billing & godown staff by phone',
+      icon: Users,
+      onPress: () => navigation.navigate('StaffManagement'),
     },
   ];
 

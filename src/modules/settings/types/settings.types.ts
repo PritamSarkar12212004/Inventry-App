@@ -18,6 +18,23 @@ export type StockReminderSettings = {
   repeatEveryDays?: number;
 };
 
+export type EnabledModulesSettings = {
+  manufacturing?: boolean;
+  manpowerExpenses?: boolean;
+  suppliers?: boolean;
+  returnsDamage?: boolean;
+  grnDispatch?: boolean;
+  analytics?: boolean;
+};
+
+export type SubscriptionPlanInfo = {
+  plan?: 'FREE_LAUNCH' | 'FREE' | 'PRO';
+  showWatermark?: boolean;
+  whatsappMonthlyQuota?: number;
+  whatsappUsedThisMonth?: number;
+  expiresAt?: string | null;
+};
+
 export type BusinessSettingData = {
   _id?: string;
   businessName: string;
@@ -40,6 +57,8 @@ export type BusinessSettingData = {
   bankDetails?: BankDetails;
   paymentReminderSettings?: PaymentReminderSettings;
   stockReminderSettings?: StockReminderSettings;
+  enabledModules?: EnabledModulesSettings;
+  subscriptionPlan?: SubscriptionPlanInfo;
 };
 
 export type UpdateBusinessSettingPayload = Partial<

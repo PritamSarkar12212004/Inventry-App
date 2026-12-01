@@ -22,7 +22,9 @@ export function useUpdateBusinessSettings() {
       settingsApi.updateBusinessSettings(payload),
     onSuccess: (res) => {
       queryClient.setQueryData(SETTINGS_QUERY_KEY, res.data);
+      queryClient.setQueryData(['auth', 'businessSettings'], res.data);
       queryClient.invalidateQueries({ queryKey: ['auth', 'business'] });
+      queryClient.invalidateQueries({ queryKey: ['auth', 'businessSettings'] });
     },
   });
 }
@@ -40,7 +42,9 @@ export function useUploadPaymentQr() {
     }) => settingsApi.uploadPaymentQr(qrUri, type),
     onSuccess: (res) => {
       queryClient.setQueryData(SETTINGS_QUERY_KEY, res.data);
+      queryClient.setQueryData(['auth', 'businessSettings'], res.data);
       queryClient.invalidateQueries({ queryKey: ['auth', 'business'] });
+      queryClient.invalidateQueries({ queryKey: ['auth', 'businessSettings'] });
     },
   });
 }
@@ -52,7 +56,9 @@ export function useUploadStamp() {
     mutationFn: (stampUri: string) => settingsApi.uploadStamp(stampUri),
     onSuccess: (res) => {
       queryClient.setQueryData(SETTINGS_QUERY_KEY, res.data);
+      queryClient.setQueryData(['auth', 'businessSettings'], res.data);
       queryClient.invalidateQueries({ queryKey: ['auth', 'business'] });
+      queryClient.invalidateQueries({ queryKey: ['auth', 'businessSettings'] });
     },
   });
 }

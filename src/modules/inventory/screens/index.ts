@@ -5,3 +5,4 @@ export { ProductDetailScreen } from './ProductDetailScreen';
 export { PurchaseReceiptDetailScreen } from './PurchaseReceiptDetailScreen';
 export { ProductFormScreen } from './ProductFormScreen';
 export { StockOverviewDetailScreen } from './StockOverviewDetailScreen';
+export { BarcodeLookupScreen } from './BarcodeLookupScreen';

@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost } from '../../../core/api';
+import { apiDelete, apiGet, apiPatch, apiPost } from '../../../core/api';
 import { AUTH_PATHS } from '../constants';
 import type {
   ApiResponse,
@@ -31,6 +31,8 @@ export const authApi = {
     ),
 
   logout: () => apiPost<ApiResponse<null>>(AUTH_PATHS.logout),
+
+  deleteAccount: () => apiDelete<ApiResponse<null>>(AUTH_PATHS.deleteAccount),
 
   getMe: () => apiGet<ApiResponse<AuthUser>>(AUTH_PATHS.me),
 

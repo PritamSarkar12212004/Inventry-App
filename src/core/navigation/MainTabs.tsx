@@ -18,7 +18,8 @@ import type {
 } from './types';
 import { MainHeader } from '../components/MainHeader';
 import { colors, fontSize, fontWeight, radius, shadows } from '../theme';
-import { ProfileTabScreen } from '../../modules/auth';
+import { ProfileTabScreen, useMe } from '../../modules/auth';
+import { useBusinessSettings } from '../../modules/settings';
 import { DashboardScreen } from '../../modules/dashboard';
 import { AllStockScreen, LowStockScreen } from '../../modules/inventory';
 import { CustomersScreen, SalesOrdersScreen } from '../../modules/orders';
@@ -79,6 +80,9 @@ function StockTopTabs() {
 }
 
 function SalesTopTabs() {
+  const { data: business } = useBusinessSettings();
+  const showSuppliers = business?.enabledModules?.suppliers !== false;
+
   return (
     <SalesTopTab.Navigator
       screenOptions={{
@@ -96,11 +100,13 @@ function SalesTopTabs() {
         options={{ title: 'Customers' }}
         component={CustomersScreen}
       />
-      <SalesTopTab.Screen
-        name="Suppliers"
-        options={{ title: 'Suppliers' }}
-        component={SuppliersPurchasesScreen}
-      />
+      {showSuppliers ? (
+        <SalesTopTab.Screen
+          name="Suppliers"
+          options={{ title: 'Suppliers' }}
+          component={SuppliersPurchasesScreen}
+        />
+      ) : null}
     </SalesTopTab.Navigator>
   );
 }
@@ -162,6 +168,9 @@ const renderMenuIcon = ({ focused, color, size }: TabIconProps) => (
 export function MainTabs() {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 10);
+  const { data: me } = useMe();
+  const canViewExpenses =
+    !me?.role || me.role === 'OWNER' || me.role === 'MANAGER';
 
   return (
     <View style={styles.wrapper}>
@@ -216,14 +225,16 @@ export function MainTabs() {
           tabBarIcon: renderSalesIcon,
         }}
       />
-      <BottomTab.Screen
-        name="ReceiveTab"
-        component={ExpensesHubScreen}
-        options={{
-          title: 'Expenses',
-          tabBarIcon: renderExpensesIcon,
-        }}
-      />
+      {canViewExpenses ? (
+        <BottomTab.Screen
+          name="ReceiveTab"
+          component={ExpensesHubScreen}
+          options={{
+            title: 'Expenses',
+            tabBarIcon: renderExpensesIcon,
+          }}
+        />
+      ) : null}
       <BottomTab.Screen
         name="MoreTab"
         component={ProfileTabScreen}

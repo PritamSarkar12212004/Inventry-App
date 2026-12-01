@@ -1,0 +1,1 @@
+export { ManufacturingScreen } from './ManufacturingScreen';
