@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
 import { Building2, Camera } from 'lucide-react-native';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { safeLaunchImageLibrary } from '../../../core/util/safeImagePicker';
 import { colors } from '../../../core/theme';
 import { compressImageUri } from '../../../core/util/imageCompressor';
 import { profileStyles } from '../styles';
@@ -18,7 +18,7 @@ export function CompanyLogoPicker({
   onSelectLogo,
 }: CompanyLogoPickerProps) {
   const handlePickLogo = async () => {
-    const result = await launchImageLibrary({
+    const result = await safeLaunchImageLibrary({
       mediaType: 'photo',
       quality: 0.8,
       maxWidth: 1200,

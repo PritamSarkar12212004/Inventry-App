@@ -1,7 +1,10 @@
 import React from 'react';
 import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Camera, ImagePlus, X } from 'lucide-react-native';
-import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
+import {
+  safeLaunchCamera,
+  safeLaunchImageLibrary,
+} from '../../../core/util/safeImagePicker';
 import { colors } from '../../../core/theme';
 import {
   compressImageUri,
@@ -23,7 +26,7 @@ export function ProductImagePicker({
     const remaining = Math.max(0, 10 - imageUris.length);
     if (remaining === 0) return;
 
-    const result = await launchImageLibrary({
+    const result = await safeLaunchImageLibrary({
       mediaType: 'photo',
       quality: 0.8,
       maxWidth: 1600,
@@ -44,7 +47,7 @@ export function ProductImagePicker({
   const handleOpenCamera = async () => {
     if (imageUris.length >= 10) return;
 
-    const result = await launchCamera({
+    const result = await safeLaunchCamera({
       mediaType: 'photo',
       quality: 0.8,
       maxWidth: 1600,

@@ -20,7 +20,7 @@ import {
 } from '@gorhom/bottom-sheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Check, ChevronDown, ChevronRight, UploadCloud, X } from 'lucide-react-native';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { safeLaunchImageLibrary } from '../../../core/util/safeImagePicker';
 import type { AxiosError } from 'axios';
 import { getApiOrigin } from '../../../core/api';
 import { popup } from '../../../core/store/popupStore';
@@ -175,7 +175,7 @@ export function BusinessSettingsScreen() {
 
   const handlePickAndUploadStamp = async () => {
     if (isUploadingStamp) return;
-    const result = await launchImageLibrary({
+    const result = await safeLaunchImageLibrary({
       mediaType: 'photo',
       quality: 0.9,
       maxWidth: 1000,

@@ -17,7 +17,7 @@ import {
   ShieldCheck,
   UploadCloud,
 } from 'lucide-react-native';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { safeLaunchImageLibrary } from '../../../core/util/safeImagePicker';
 import type { AxiosError } from 'axios';
 import { getApiOrigin } from '../../../core/api';
 import { popup } from '../../../core/store/popupStore';
@@ -78,7 +78,7 @@ export function PaymentQrScreen() {
   }, [settings, hasPickedGstQr, hasPickedNonGstQr]);
 
   const handlePickQr = async (mode: QrMode) => {
-    const result = await launchImageLibrary({
+    const result = await safeLaunchImageLibrary({
       mediaType: 'photo',
       quality: 0.9,
       maxWidth: 1200,

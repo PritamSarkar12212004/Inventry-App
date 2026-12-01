@@ -14,9 +14,21 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronDown, Plus, Search, User, X } from 'lucide-react-native';
+import {
+  Check,
+  ChevronDown,
+  Phone,
+  Plus,
+  Search,
+  User,
+  X,
+} from 'lucide-react-native';
 import { IosLoader } from '../../../core/components/IosLoader';
 import { useDebounce } from '../../../core/hooks/useDebounce';
+import {
+  normalizePhoneDigits,
+  usePhoneContacts,
+} from '../../../core/hooks/usePhoneContacts';
 import {
   colors,
   fontSize,
@@ -28,7 +40,13 @@ import {
 import { INVENTORY_COPY } from '../data';
 import { useInfiniteSuppliers } from '../hooks';
 import { inventoryStyles } from '../styles';
-import type { SupplierItem } from '../types';
+
+type UnifiedSupplierRow = {
+  id: string;
+  name: string;
+  phone: string;
+  source: 'DB' | 'PHONE';
+};
 
 type SupplierPickerSheetProps = {
   supplierName: string;
@@ -42,8 +60,9 @@ export function SupplierPickerSheet({
   const sheetRef = useRef<BottomSheetModal>(null);
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
-  const debouncedSearch = useDebounce(search.trim(), 350);
+  const debouncedSearch = useDebounce(search.trim(), 300);
   const snapPoints = useMemo(() => ['100%'], []);
 
   const {
@@ -54,10 +73,53 @@ export function SupplierPickerSheet({
     fetchNextPage,
   } = useInfiniteSuppliers(debouncedSearch || undefined);
 
-  const suppliers = useMemo(
+  const { contacts: phoneContacts, isLoadingContacts } =
+    usePhoneContacts(isSheetOpen);
+
+  const dbSuppliers = useMemo(
     () => data?.pages.flatMap((page) => page.items) ?? [],
     [data],
   );
+
+  const mergedItems = useMemo<UnifiedSupplierRow[]>(() => {
+    const query = search.trim().toLowerCase();
+    const queryDigits = search.replace(/\D/g, '');
+
+    const dbRows: UnifiedSupplierRow[] = dbSuppliers.map((s) => ({
+      id: `db_${s.id}`,
+      name: s.name,
+      phone: s.phone,
+      source: 'DB',
+    }));
+
+    const dbPhoneSet = new Set(
+      dbSuppliers
+        .map((s) => normalizePhoneDigits(s.phone))
+        .filter((p) => p.length >= 10),
+    );
+
+    const filteredContacts: UnifiedSupplierRow[] = [];
+    const maxPhoneResults = query ? 100 : 50;
+
+    for (const c of phoneContacts) {
+      if (dbPhoneSet.has(c.phone)) continue;
+      if (query) {
+        const matchesName = c.name.toLowerCase().includes(query);
+        const matchesPhone =
+          queryDigits.length > 0 && c.phone.includes(queryDigits);
+        if (!matchesName && !matchesPhone) continue;
+      }
+      filteredContacts.push({
+        id: c.id,
+        name: c.name,
+        phone: c.phone,
+        source: 'PHONE',
+      });
+      if (filteredContacts.length >= maxPhoneResults) break;
+    }
+
+    return [...dbRows, ...filteredContacts];
+  }, [dbSuppliers, phoneContacts, search]);
 
   const handleLoadMore = () => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -66,29 +128,41 @@ export function SupplierPickerSheet({
   };
 
   const trimmedSearch = search.trim();
-  const exactMatchExists = suppliers.some(
-    (s) => s.name.toLowerCase() === trimmedSearch.toLowerCase(),
+  const exactMatchExists = mergedItems.some(
+    (s) =>
+      s.name.toLowerCase() === trimmedSearch.toLowerCase() ||
+      (trimmedSearch.replace(/\D/g, '').length >= 10 &&
+        normalizePhoneDigits(s.phone) === normalizePhoneDigits(trimmedSearch)),
   );
 
   const handleOpen = () => {
     Keyboard.dismiss();
+    setIsSheetOpen(true);
     sheetRef.current?.present();
   };
 
   const handleClose = () => {
     Keyboard.dismiss();
+    setIsSheetOpen(false);
     sheetRef.current?.dismiss();
   };
 
-  const handleSelectExisting = (item: SupplierItem) => {
-    onSelectSupplier(item.name, item.phone);
+  const handleSelectRow = (item: UnifiedSupplierRow) => {
+    onSelectSupplier(item.name, normalizePhoneDigits(item.phone) || item.phone);
     setSearch('');
     handleClose();
   };
 
   const handleUseNewName = () => {
     if (!trimmedSearch) return;
-    onSelectSupplier(trimmedSearch, '');
+    const digitsOnly = trimmedSearch.replace(/\D/g, '');
+    const isPhoneQuery =
+      digitsOnly.length >= 10 && digitsOnly.length === trimmedSearch.replace(/[\s+\-()]/g, '').length;
+    if (isPhoneQuery) {
+      onSelectSupplier('', digitsOnly.slice(-10));
+    } else {
+      onSelectSupplier(trimmedSearch, '');
+    }
     setSearch('');
     handleClose();
   };
@@ -134,6 +208,7 @@ export function SupplierPickerSheet({
         topInset={insets.top}
         enablePanDownToClose
         enableDynamicSizing={false}
+        onDismiss={() => setIsSheetOpen(false)}
         backdropComponent={renderBackdrop}
         keyboardBehavior="extend"
         keyboardBlurBehavior="restore"
@@ -152,11 +227,16 @@ export function SupplierPickerSheet({
             <Search size={18} color={colors.textMuted} />
             <BottomSheetTextInput
               style={styles.searchInput}
-              placeholder="Search supplier or type new name..."
+              placeholder="Search name, phone, or contacts..."
               placeholderTextColor={colors.textMuted}
               value={search}
               onChangeText={setSearch}
             />
+            {search.length > 0 ? (
+              <TouchableOpacity onPress={() => setSearch('')}>
+                <X size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           {trimmedSearch && !exactMatchExists ? (
@@ -168,37 +248,68 @@ export function SupplierPickerSheet({
             </TouchableOpacity>
           ) : null}
 
-          {isLoading ? (
+          {isLoading && mergedItems.length === 0 ? (
             <View style={styles.centerBox}>
               <IosLoader size={24} color={colors.primary} />
             </View>
           ) : (
             <BottomSheetFlatList
-              data={suppliers}
-              keyExtractor={(item: SupplierItem) => item.id}
+              data={mergedItems}
+              keyExtractor={(item: UnifiedSupplierRow) => item.id}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.listContent}
-              renderItem={({ item }: { item: SupplierItem }) => {
+              renderItem={({ item }: { item: UnifiedSupplierRow }) => {
                 const isSelected =
                   item.name.toLowerCase() === supplierName.toLowerCase();
+                const isPhone = item.source === 'PHONE';
                 return (
                   <TouchableOpacity
                     style={styles.itemRow}
-                    onPress={() => handleSelectExisting(item)}
+                    onPress={() => handleSelectRow(item)}
                   >
-                    <View style={styles.avatarBox}>
-                      <User size={18} color={colors.primary} />
+                    <View
+                      style={[
+                        styles.avatarBox,
+                        isPhone && styles.avatarBoxPhone,
+                      ]}
+                    >
+                      {isPhone ? (
+                        <Phone size={16} color="#059669" />
+                      ) : (
+                        <User size={18} color={colors.primary} />
+                      )}
                     </View>
                     <View style={styles.itemInfo}>
-                      <Text
-                        style={[
-                          styles.itemTitle,
-                          isSelected && styles.itemTitleActive,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {item.name}
-                      </Text>
+                      <View style={styles.nameRow}>
+                        <Text
+                          style={[
+                            styles.itemTitle,
+                            isSelected && styles.itemTitleActive,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {item.name}
+                        </Text>
+                        <View
+                          style={[
+                            styles.sourcePill,
+                            isPhone
+                              ? styles.sourcePillPhone
+                              : styles.sourcePillDb,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.sourcePillText,
+                              isPhone
+                                ? styles.sourcePillTextPhone
+                                : styles.sourcePillTextDb,
+                            ]}
+                          >
+                            {isPhone ? 'Phone' : 'Saved'}
+                          </Text>
+                        </View>
+                      </View>
                       <Text style={styles.itemMeta}>+91 {item.phone}</Text>
                     </View>
                     {isSelected ? (
@@ -210,7 +321,7 @@ export function SupplierPickerSheet({
               onEndReached={handleLoadMore}
               onEndReachedThreshold={0.4}
               ListFooterComponent={
-                isFetchingNextPage ? (
+                isFetchingNextPage || isLoadingContacts ? (
                   <View style={inventoryStyles.listFooterLoader}>
                     <IosLoader size={20} color={colors.primary} />
                   </View>
@@ -218,7 +329,7 @@ export function SupplierPickerSheet({
               }
               ListEmptyComponent={
                 <Text style={styles.emptyText}>
-                  No suppliers found. Type a name above to add one.
+                  No suppliers or contacts found. Type a name above to add one.
                 </Text>
               }
             />
@@ -313,16 +424,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  avatarBoxPhone: {
+    backgroundColor: '#ECFDF5',
+  },
   itemInfo: {
     flex: 1,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   itemTitle: {
+    flexShrink: 1,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
   itemTitleActive: {
     color: colors.primary,
+  },
+  sourcePill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  sourcePillDb: {
+    backgroundColor: colors.primarySoft,
+  },
+  sourcePillPhone: {
+    backgroundColor: '#ECFDF5',
+  },
+  sourcePillText: {
+    fontSize: 10,
+    fontWeight: fontWeight.bold,
+  },
+  sourcePillTextDb: {
+    color: colors.primary,
+  },
+  sourcePillTextPhone: {
+    color: '#059669',
   },
   itemMeta: {
     fontSize: fontSize.xs,

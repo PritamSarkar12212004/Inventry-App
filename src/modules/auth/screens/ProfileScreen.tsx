@@ -44,7 +44,10 @@ import {
   User,
   X,
 } from 'lucide-react-native';
-import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
+import {
+  safeLaunchCamera,
+  safeLaunchImageLibrary,
+} from '../../../core/util/safeImagePicker';
 import type { AxiosError } from 'axios';
 import { API_ORIGIN } from '../../../core/api';
 import { IosLoader } from '../../../core/components/IosLoader';
@@ -291,7 +294,7 @@ export function ProfileScreen() {
     target: 'STAMP' | 'GST_QR' | 'NON_GST_QR',
     source: 'GALLERY' | 'CAMERA' = 'GALLERY',
   ) => {
-    const pickerFn = source === 'CAMERA' ? launchCamera : launchImageLibrary;
+    const pickerFn = source === 'CAMERA' ? safeLaunchCamera : safeLaunchImageLibrary;
     const result = await pickerFn({
       mediaType: 'photo',
       quality: 0.9,

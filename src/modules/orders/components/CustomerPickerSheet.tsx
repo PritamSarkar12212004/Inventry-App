@@ -14,9 +14,21 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronDown, Plus, Search, User, X } from 'lucide-react-native';
+import {
+  Check,
+  ChevronDown,
+  Phone,
+  Plus,
+  Search,
+  User,
+  X,
+} from 'lucide-react-native';
 import { IosLoader } from '../../../core/components/IosLoader';
 import { useDebounce } from '../../../core/hooks/useDebounce';
+import {
+  normalizePhoneDigits,
+  usePhoneContacts,
+} from '../../../core/hooks/usePhoneContacts';
 import {
   colors,
   fontSize,
@@ -27,7 +39,15 @@ import {
 } from '../../../core/theme';
 import { inventoryStyles } from '../../inventory/styles';
 import { useInfiniteCustomers } from '../hooks';
-import type { CustomerItem } from '../types';
+
+type UnifiedCustomerRow = {
+  id: string;
+  customerId: string | null;
+  name: string;
+  phone: string;
+  address: string;
+  source: 'DB' | 'PHONE';
+};
 
 type CustomerPickerSheetProps = {
   customerName: string;
@@ -46,8 +66,9 @@ export function CustomerPickerSheet({
   const sheetRef = useRef<BottomSheetModal>(null);
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
-  const debouncedSearch = useDebounce(search.trim(), 350);
+  const debouncedSearch = useDebounce(search.trim(), 300);
   const snapPoints = useMemo(() => ['100%'], []);
 
   const {
@@ -58,10 +79,57 @@ export function CustomerPickerSheet({
     fetchNextPage,
   } = useInfiniteCustomers(debouncedSearch || undefined);
 
-  const customers = useMemo(
+  const { contacts: phoneContacts, isLoadingContacts } =
+    usePhoneContacts(isSheetOpen);
+
+  const dbCustomers = useMemo(
     () => data?.pages.flatMap((page) => page.items) ?? [],
     [data],
   );
+
+  const mergedItems = useMemo<UnifiedCustomerRow[]>(() => {
+    const query = search.trim().toLowerCase();
+    const queryDigits = search.replace(/\D/g, '');
+
+    const dbRows: UnifiedCustomerRow[] = dbCustomers.map((c) => ({
+      id: `db_${c._id}`,
+      customerId: c._id,
+      name: c.name,
+      phone: c.phone || '',
+      address: c.billingAddress || c.shippingAddress || c.address || '',
+      source: 'DB',
+    }));
+
+    const dbPhoneSet = new Set(
+      dbCustomers
+        .map((c) => normalizePhoneDigits(c.phone))
+        .filter((p) => p.length >= 10),
+    );
+
+    const filteredContacts: UnifiedCustomerRow[] = [];
+    const maxPhoneResults = query ? 100 : 50;
+
+    for (const c of phoneContacts) {
+      if (dbPhoneSet.has(c.phone)) continue;
+      if (query) {
+        const matchesName = c.name.toLowerCase().includes(query);
+        const matchesPhone =
+          queryDigits.length > 0 && c.phone.includes(queryDigits);
+        if (!matchesName && !matchesPhone) continue;
+      }
+      filteredContacts.push({
+        id: c.id,
+        customerId: null,
+        name: c.name,
+        phone: c.phone,
+        address: '',
+        source: 'PHONE',
+      });
+      if (filteredContacts.length >= maxPhoneResults) break;
+    }
+
+    return [...dbRows, ...filteredContacts];
+  }, [dbCustomers, phoneContacts, search]);
 
   const handleLoadMore = () => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -70,28 +138,31 @@ export function CustomerPickerSheet({
   };
 
   const trimmedSearch = search.trim();
-  const exactMatchExists = customers.some(
-    (c) => c.name.toLowerCase() === trimmedSearch.toLowerCase(),
+  const exactMatchExists = mergedItems.some(
+    (c) =>
+      c.name.toLowerCase() === trimmedSearch.toLowerCase() ||
+      (trimmedSearch.replace(/\D/g, '').length >= 10 &&
+        normalizePhoneDigits(c.phone) === normalizePhoneDigits(trimmedSearch)),
   );
 
   const handleOpen = () => {
     Keyboard.dismiss();
+    setIsSheetOpen(true);
     sheetRef.current?.present();
   };
 
   const handleClose = () => {
     Keyboard.dismiss();
+    setIsSheetOpen(false);
     sheetRef.current?.dismiss();
   };
 
-  const handleSelectExisting = (item: CustomerItem) => {
-    const resolvedAddress =
-      item.billingAddress || item.shippingAddress || item.address || '';
+  const handleSelectRow = (item: UnifiedCustomerRow) => {
     onSelectCustomer({
-      customerId: item._id,
+      customerId: item.customerId,
       name: item.name,
-      phone: item.phone || '',
-      address: resolvedAddress,
+      phone: normalizePhoneDigits(item.phone) || item.phone,
+      address: item.address,
     });
     setSearch('');
     handleClose();
@@ -99,10 +170,13 @@ export function CustomerPickerSheet({
 
   const handleUseNewName = () => {
     if (!trimmedSearch) return;
+    const digitsOnly = trimmedSearch.replace(/\D/g, '');
+    const isPhoneQuery =
+      digitsOnly.length >= 10 && digitsOnly.length === trimmedSearch.replace(/[\s+\-()]/g, '').length;
     onSelectCustomer({
       customerId: null,
-      name: trimmedSearch,
-      phone: '',
+      name: isPhoneQuery ? '' : trimmedSearch,
+      phone: isPhoneQuery ? digitsOnly.slice(-10) : '',
       address: '',
     });
     setSearch('');
@@ -136,7 +210,7 @@ export function CustomerPickerSheet({
           ]}
           numberOfLines={1}
         >
-          {customerName || 'Search or add customer...'}
+          {customerName || 'Search customer or phone contacts...'}
         </Text>
         <ChevronDown size={18} color={colors.textSecondary} />
       </TouchableOpacity>
@@ -148,6 +222,7 @@ export function CustomerPickerSheet({
         topInset={insets.top}
         enablePanDownToClose
         enableDynamicSizing={false}
+        onDismiss={() => setIsSheetOpen(false)}
         backdropComponent={renderBackdrop}
         keyboardBehavior="extend"
         keyboardBlurBehavior="restore"
@@ -166,11 +241,16 @@ export function CustomerPickerSheet({
             <Search size={18} color={colors.textMuted} />
             <BottomSheetTextInput
               style={styles.searchInput}
-              placeholder="Search customer or type new name..."
+              placeholder="Search name, phone, or contacts..."
               placeholderTextColor={colors.textMuted}
               value={search}
               onChangeText={setSearch}
             />
+            {search.length > 0 ? (
+              <TouchableOpacity onPress={() => setSearch('')}>
+                <X size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           {trimmedSearch && !exactMatchExists ? (
@@ -182,42 +262,71 @@ export function CustomerPickerSheet({
             </TouchableOpacity>
           ) : null}
 
-          {isLoading ? (
+          {isLoading && mergedItems.length === 0 ? (
             <View style={styles.centerBox}>
               <IosLoader size={24} color={colors.primary} />
             </View>
           ) : (
             <BottomSheetFlatList
-              data={customers}
-              keyExtractor={(item: CustomerItem) => item._id}
+              data={mergedItems}
+              keyExtractor={(item: UnifiedCustomerRow) => item.id}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.listContent}
-              renderItem={({ item }: { item: CustomerItem }) => {
+              renderItem={({ item }: { item: UnifiedCustomerRow }) => {
                 const isSelected =
                   item.name.toLowerCase() === customerName.toLowerCase();
-                const resolvedAddress =
-                  item.billingAddress || item.shippingAddress || item.address;
+                const isPhone = item.source === 'PHONE';
                 return (
                   <TouchableOpacity
                     style={styles.itemRow}
-                    onPress={() => handleSelectExisting(item)}
+                    onPress={() => handleSelectRow(item)}
                   >
-                    <View style={styles.avatarBox}>
-                      <User size={18} color={colors.primary} />
+                    <View
+                      style={[
+                        styles.avatarBox,
+                        isPhone && styles.avatarBoxPhone,
+                      ]}
+                    >
+                      {isPhone ? (
+                        <Phone size={16} color="#059669" />
+                      ) : (
+                        <User size={18} color={colors.primary} />
+                      )}
                     </View>
                     <View style={styles.itemInfo}>
-                      <Text
-                        style={[
-                          styles.itemTitle,
-                          isSelected && styles.itemTitleActive,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {item.name}
-                      </Text>
+                      <View style={styles.nameRow}>
+                        <Text
+                          style={[
+                            styles.itemTitle,
+                            isSelected && styles.itemTitleActive,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {item.name}
+                        </Text>
+                        <View
+                          style={[
+                            styles.sourcePill,
+                            isPhone
+                              ? styles.sourcePillPhone
+                              : styles.sourcePillDb,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.sourcePillText,
+                              isPhone
+                                ? styles.sourcePillTextPhone
+                                : styles.sourcePillTextDb,
+                            ]}
+                          >
+                            {isPhone ? 'Phone' : 'Saved'}
+                          </Text>
+                        </View>
+                      </View>
                       <Text style={styles.itemMeta} numberOfLines={1}>
                         {item.phone ? item.phone : 'No phone'}
-                        {resolvedAddress ? ` • ${resolvedAddress}` : ''}
+                        {item.address ? ` • ${item.address}` : ''}
                       </Text>
                     </View>
                     {isSelected ? (
@@ -229,7 +338,7 @@ export function CustomerPickerSheet({
               onEndReached={handleLoadMore}
               onEndReachedThreshold={0.4}
               ListFooterComponent={
-                isFetchingNextPage ? (
+                isFetchingNextPage || isLoadingContacts ? (
                   <View style={inventoryStyles.listFooterLoader}>
                     <IosLoader size={20} color={colors.primary} />
                   </View>
@@ -237,7 +346,7 @@ export function CustomerPickerSheet({
               }
               ListEmptyComponent={
                 <Text style={styles.emptyText}>
-                  No customers found. Type a name above to add one.
+                  No customers or contacts found. Type a name above to add one.
                 </Text>
               }
             />
@@ -334,16 +443,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  avatarBoxPhone: {
+    backgroundColor: '#ECFDF5',
+  },
   itemInfo: {
     flex: 1,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   itemTitle: {
+    flexShrink: 1,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
     color: colors.textPrimary,
   },
   itemTitleActive: {
     color: colors.primary,
+  },
+  sourcePill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  sourcePillDb: {
+    backgroundColor: colors.primarySoft,
+  },
+  sourcePillPhone: {
+    backgroundColor: '#ECFDF5',
+  },
+  sourcePillText: {
+    fontSize: 10,
+    fontWeight: fontWeight.bold,
+  },
+  sourcePillTextDb: {
+    color: colors.primary,
+  },
+  sourcePillTextPhone: {
+    color: '#059669',
   },
   itemMeta: {
     fontSize: fontSize.xs,
