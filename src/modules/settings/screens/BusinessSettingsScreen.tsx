@@ -111,7 +111,6 @@ export function BusinessSettingsScreen() {
   const [accountHolderName, setAccountHolderName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [ifscCode, setIfscCode] = useState('');
-  const [branch, setBranch] = useState('');
 
   useEffect(() => {
     if (!settings) return;
@@ -131,9 +130,48 @@ export function BusinessSettingsScreen() {
     setAccountHolderName(bank.accountHolderName || '');
     setAccountNumber(bank.accountNumber || '');
     setIfscCode(bank.ifscCode || '');
-    setBranch(bank.branch || '');
     setStampUri(resolveMediaUrl(settings.stampUrl));
   }, [settings]);
+
+  const hasChanges = useMemo(() => {
+    if (!settings) return false;
+    const bank = settings.bankDetails || {};
+    const norm = (v?: string | null) => (v || '').trim();
+    const normUpper = (v?: string | null) => (v || '').trim().toUpperCase();
+
+    return (
+      norm(businessName) !== norm(settings.businessName) ||
+      norm(proprietorName) !== norm(settings.proprietorName) ||
+      norm(address) !== norm(settings.address) ||
+      norm(phone) !== norm(settings.phone) ||
+      norm(email) !== norm(settings.email) ||
+      normUpper(gstin) !== normUpper(settings.gstin) ||
+      normUpper(pan) !== normUpper(settings.pan) ||
+      norm(state) !== norm(settings.state || 'Maharashtra') ||
+      norm(invoiceFooter) !== norm(settings.invoiceFooter) ||
+      norm(bankName) !== norm(bank.bankName) ||
+      norm(accountType) !== norm(bank.accountType) ||
+      norm(accountHolderName) !== norm(bank.accountHolderName) ||
+      norm(accountNumber) !== norm(bank.accountNumber) ||
+      normUpper(ifscCode) !== normUpper(bank.ifscCode)
+    );
+  }, [
+    settings,
+    businessName,
+    proprietorName,
+    address,
+    phone,
+    email,
+    gstin,
+    pan,
+    state,
+    invoiceFooter,
+    bankName,
+    accountType,
+    accountHolderName,
+    accountNumber,
+    ifscCode,
+  ]);
 
   const handlePickAndUploadStamp = async () => {
     if (isUploadingStamp) return;
@@ -164,6 +202,7 @@ export function BusinessSettingsScreen() {
   };
 
   const handleSave = () => {
+    if (!hasChanges) return;
     const requiredFields: Array<[string, string]> = [
       [businessName, 'Company Name'],
       [address, 'Address'],
@@ -176,7 +215,6 @@ export function BusinessSettingsScreen() {
       [accountHolderName, 'Account Holder Name'],
       [accountNumber, 'Account Number'],
       [ifscCode, 'IFSC Code'],
-      [branch, 'Branch'],
       [invoiceFooter, 'PDF Footer Note'],
     ];
 
@@ -213,7 +251,6 @@ export function BusinessSettingsScreen() {
           accountHolderName: accountHolderName.trim(),
           accountNumber: accountNumber.trim(),
           ifscCode: ifscCode.trim().toUpperCase(),
-          branch: branch.trim(),
         },
       },
       {
@@ -410,15 +447,6 @@ export function BusinessSettingsScreen() {
             </View>
           </View>
 
-          <Text style={styles.label}>Branch *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter branch name"
-            placeholderTextColor={colors.textMuted}
-            value={branch}
-            onChangeText={setBranch}
-          />
-
           <Text style={styles.label}>PDF Footer Note *</Text>
           <TextInput
             style={styles.input}
@@ -483,8 +511,9 @@ export function BusinessSettingsScreen() {
 
           <View style={styles.saveBtnWrap}>
             <AuthButton
-              title="Save Company & Bank Info"
+              title="Save Changes"
               onPress={handleSave}
+              disabled={!hasChanges}
               loading={isSaving}
             />
           </View>

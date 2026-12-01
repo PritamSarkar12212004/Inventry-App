@@ -4,7 +4,6 @@ export type BankDetails = {
   accountHolderName?: string;
   accountNumber?: string;
   ifscCode?: string;
-  branch?: string;
 };
 
 export type PaymentReminderSettings = {

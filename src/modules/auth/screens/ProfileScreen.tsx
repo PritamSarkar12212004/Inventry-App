@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
   Keyboard,
@@ -13,6 +13,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps,
+} from '@gorhom/bottom-sheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute } from '@react-navigation/native';
 import {
@@ -21,6 +27,7 @@ import {
   Building2,
   Camera,
   Check,
+  ChevronDown,
   ChevronRight,
   CreditCard,
   FileBadge2,
@@ -76,6 +83,33 @@ const STEP_TITLES: Record<OnboardingStep, string> = {
   2: 'Address & Tax',
   3: 'Stamp & Payment',
 };
+
+const ACCOUNT_TYPE_OPTIONS = [
+  {
+    value: 'Saving Account',
+    subtitle: 'Personal or sole-proprietor savings bank account',
+  },
+  {
+    value: 'Current Account',
+    subtitle: 'Standard business & high-volume transaction account',
+  },
+  {
+    value: 'Overdraft (OD) Account',
+    subtitle: 'Credit-backed account against deposits or collateral',
+  },
+  {
+    value: 'Cash Credit (CC) Account',
+    subtitle: 'Working capital facility against inventory or receivables',
+  },
+  {
+    value: 'Salary Account',
+    subtitle: 'Zero-balance payroll bank account',
+  },
+  {
+    value: 'Business Account',
+    subtitle: 'Dedicated commercial or MSME banking account',
+  },
+] as const;
 
 function resolveMediaUrl(raw?: string | null): string | null {
   if (!raw) return null;
@@ -143,10 +177,30 @@ export function ProfileScreen() {
   const [upiId, setUpiId] = useState('');
   const [nonGstUpiId, setNonGstUpiId] = useState('');
   const [bankName, setBankName] = useState('');
+  const [accountType, setAccountType] = useState('');
   const [accountHolderName, setAccountHolderName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [ifscCode, setIfscCode] = useState('');
-  const [branch, setBranch] = useState('');
+  const accountTypeSheetRef = useRef<BottomSheetModal>(null);
+  const accountTypeSnapPoints = useMemo(() => ['55%'], []);
+  const renderAccountTypeBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        opacity={0.4}
+      />
+    ),
+    [],
+  );
+  const openAccountTypeSheet = useCallback(() => {
+    Keyboard.dismiss();
+    accountTypeSheetRef.current?.present();
+  }, []);
+  const closeAccountTypeSheet = useCallback(() => {
+    accountTypeSheetRef.current?.dismiss();
+  }, []);
 
   useEffect(() => {
     const cleanDefault = (val?: string | null) => {
@@ -183,6 +237,9 @@ export function ProfileScreen() {
     if (business?.bankDetails?.bankName) {
       setBankName(prev => prev || business.bankDetails?.bankName || '');
     }
+    if (business?.bankDetails?.accountType) {
+      setAccountType(prev => prev || business.bankDetails?.accountType || '');
+    }
     if (business?.bankDetails?.accountHolderName) {
       setAccountHolderName(
         prev => prev || business.bankDetails?.accountHolderName || '',
@@ -195,9 +252,6 @@ export function ProfileScreen() {
     }
     if (business?.bankDetails?.ifscCode) {
       setIfscCode(prev => prev || business.bankDetails?.ifscCode || '');
-    }
-    if (business?.bankDetails?.branch) {
-      setBranch(prev => prev || business.bankDetails?.branch || '');
     }
     if (!hasPickedLogo && business?.logoUrl) {
       setLogoUri(resolveMediaUrl(business.logoUrl));
@@ -346,6 +400,22 @@ export function ProfileScreen() {
       );
       return false;
     }
+    const requiredBankFields: Array<[string, string]> = [
+      [bankName, 'Bank Name'],
+      [accountType, 'Account Type'],
+      [accountHolderName, 'Account Holder Name'],
+      [accountNumber, 'Account Number'],
+      [ifscCode, 'IFSC Code'],
+    ];
+    const missingBankField = requiredBankFields.find(([val]) => !val.trim());
+    if (missingBankField) {
+      setPaymentTab('BANK');
+      popup.error(
+        'Bank Details Required',
+        `Please enter your ${missingBankField[1]} to complete setup.`,
+      );
+      return false;
+    }
     return true;
   };
 
@@ -374,10 +444,10 @@ export function ProfileScreen() {
         nonGstUpiId: nonGstUpiId.trim(),
         bankDetails: {
           bankName: bankName.trim(),
+          accountType: accountType.trim(),
           accountHolderName: accountHolderName.trim(),
           accountNumber: accountNumber.trim(),
           ifscCode: ifscCode.trim().toUpperCase(),
-          branch: branch.trim(),
         },
         localStampUri: hasPickedStamp ? stampUri : null,
         localQrUri: hasGstRegistration && hasPickedQr ? qrUri : null,
@@ -845,9 +915,13 @@ export function ProfileScreen() {
                           paymentTab === 'BANK' && styles.segmentTextActive,
                         ]}
                       >
-                        Bank
+                        Bank *
                       </Text>
-                      {bankName.trim() && accountNumber.trim() ? (
+                      {bankName.trim() &&
+                      accountType.trim() &&
+                      accountHolderName.trim() &&
+                      accountNumber.trim() &&
+                      ifscCode.trim() ? (
                         <View style={styles.qrReadyDot} />
                       ) : null}
                     </TouchableOpacity>
@@ -998,7 +1072,7 @@ export function ProfileScreen() {
                   ) : (
                     <View style={[styles.inputsGap, styles.mt20]}>
                       <AuthInput
-                        label="Bank Name"
+                        label="Bank Name *"
                         value={bankName}
                         onChangeText={setBankName}
                         placeholder="e.g. HDFC Bank"
@@ -1006,15 +1080,35 @@ export function ProfileScreen() {
                           <Landmark size={18} color={colors.textMuted} />
                         }
                       />
+                      <View>
+                        <Text style={styles.pickerLabel}>Account Type *</Text>
+                        <TouchableOpacity
+                          style={styles.dropdownTrigger}
+                          activeOpacity={0.75}
+                          onPress={openAccountTypeSheet}
+                        >
+                          <Landmark size={18} color={colors.textMuted} />
+                          <Text
+                            style={[
+                              styles.dropdownText,
+                              !accountType && styles.dropdownPlaceholder,
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {accountType || 'Select account type'}
+                          </Text>
+                          <ChevronDown size={18} color={colors.textMuted} />
+                        </TouchableOpacity>
+                      </View>
                       <AuthInput
-                        label="Account Holder Name"
+                        label="Account Holder Name *"
                         value={accountHolderName}
                         onChangeText={setAccountHolderName}
                         placeholder="Enter account holder name"
                         leftIcon={<User size={18} color={colors.textMuted} />}
                       />
                       <AuthInput
-                        label="Account Number"
+                        label="Account Number *"
                         value={accountNumber}
                         onChangeText={setAccountNumber}
                         placeholder="e.g. 50200012345678"
@@ -1023,26 +1117,17 @@ export function ProfileScreen() {
                           <CreditCard size={18} color={colors.textMuted} />
                         }
                       />
-                      <View style={styles.twoColRow}>
-                        <View style={styles.flex1}>
-                          <AuthInput
-                            label="IFSC Code"
-                            value={ifscCode}
-                            onChangeText={v => setIfscCode(v.toUpperCase())}
-                            placeholder="HDFC0001234"
-                            autoCapitalize="characters"
-                            maxLength={11}
-                          />
-                        </View>
-                        <View style={styles.flex1}>
-                          <AuthInput
-                            label="Branch"
-                            value={branch}
-                            onChangeText={setBranch}
-                            placeholder="Main Branch"
-                          />
-                        </View>
-                      </View>
+                      <AuthInput
+                        label="IFSC Code *"
+                        value={ifscCode}
+                        onChangeText={v => setIfscCode(v.toUpperCase())}
+                        placeholder="HDFC0001234"
+                        autoCapitalize="characters"
+                        maxLength={11}
+                        leftIcon={
+                          <FileBadge2 size={18} color={colors.textMuted} />
+                        }
+                      />
                     </View>
                   )}
                 </View>
@@ -1199,6 +1284,93 @@ export function ProfileScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* Account Type Bottom Sheet */}
+      <BottomSheetModal
+        ref={accountTypeSheetRef}
+        snapPoints={accountTypeSnapPoints}
+        enablePanDownToClose
+        backdropComponent={renderAccountTypeBackdrop}
+        backgroundStyle={styles.accountSheetBg}
+        handleIndicatorStyle={styles.accountSheetHandle}
+      >
+        <View style={styles.accountSheetHeader}>
+          <View style={styles.accountSheetTitleWrap}>
+            <Text style={styles.accountSheetTitle}>Select Account Type</Text>
+            <Text style={styles.accountSheetSub}>
+              Choose the bank account type shown on your invoices
+            </Text>
+          </View>
+          <View style={styles.accountSheetActions}>
+            {accountType ? (
+              <TouchableOpacity
+                style={styles.accountSheetClearPill}
+                activeOpacity={0.75}
+                onPress={() => {
+                  setAccountType('');
+                  closeAccountTypeSheet();
+                }}
+              >
+                <Text style={styles.accountSheetClear}>Clear</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={styles.accountSheetCloseBtn}
+              activeOpacity={0.75}
+              onPress={closeAccountTypeSheet}
+            >
+              <X size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <BottomSheetScrollView
+          contentContainerStyle={styles.accountSheetListContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {ACCOUNT_TYPE_OPTIONS.map(option => {
+            const isSelected = accountType === option.value;
+            return (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  styles.accountOption,
+                  isSelected && styles.accountOptionActive,
+                ]}
+                activeOpacity={0.78}
+                onPress={() => {
+                  setAccountType(option.value);
+                  closeAccountTypeSheet();
+                }}
+              >
+                <View style={styles.accountOptionTextWrap}>
+                  <Text
+                    style={[
+                      styles.accountOptionText,
+                      isSelected && styles.accountOptionTextActive,
+                    ]}
+                  >
+                    {option.value}
+                  </Text>
+                  <Text style={styles.accountOptionSub}>
+                    {option.subtitle}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.accountRadioCircle,
+                    isSelected && styles.accountRadioCircleActive,
+                  ]}
+                >
+                  {isSelected ? (
+                    <Check size={14} color={colors.surface} />
+                  ) : null}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </BottomSheetScrollView>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }
@@ -1858,5 +2030,141 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: fontWeight.bold,
     color: '#FFFFFF',
+  },
+  pickerLabel: {
+    fontSize: 13,
+    fontWeight: fontWeight.semibold,
+    color: colors.textSecondary,
+    marginBottom: 8,
+  },
+  dropdownTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 50,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+  },
+  dropdownText: {
+    flex: 1,
+    fontSize: fontSize.md,
+    color: colors.textPrimary,
+    fontWeight: fontWeight.medium,
+  },
+  dropdownPlaceholder: {
+    color: colors.textMuted,
+    fontWeight: fontWeight.regular,
+  },
+  accountSheetBg: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+  },
+  accountSheetHandle: {
+    backgroundColor: colors.border,
+    width: 40,
+    height: 4,
+  },
+  accountSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+    gap: spacing.sm,
+  },
+  accountSheetTitleWrap: {
+    flex: 1,
+  },
+  accountSheetTitle: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: colors.textPrimary,
+  },
+  accountSheetSub: {
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  accountSheetActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  accountSheetClearPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.dangerSoft,
+  },
+  accountSheetClear: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
+    color: colors.danger,
+  },
+  accountSheetCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountSheetListContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+    gap: spacing.xs,
+  },
+  accountOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    backgroundColor: colors.surface,
+    gap: spacing.md,
+  },
+  accountOptionActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  accountOptionTextWrap: {
+    flex: 1,
+  },
+  accountOptionText: {
+    fontSize: fontSize.md,
+    color: colors.textPrimary,
+    fontWeight: fontWeight.semibold,
+  },
+  accountOptionTextActive: {
+    color: colors.primary,
+  },
+  accountOptionSub: {
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  accountRadioCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountRadioCircleActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
 });
