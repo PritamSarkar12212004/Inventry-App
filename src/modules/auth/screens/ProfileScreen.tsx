@@ -51,6 +51,7 @@ import {
 import type { AxiosError } from 'axios';
 import { getApiOrigin } from '../../../core/api';
 import { IosLoader } from '../../../core/components/IosLoader';
+import { SkeletonImage } from '../../../core/components/SkeletonImage';
 import { authStore, useAuthStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
 import {
@@ -130,9 +131,12 @@ export function ProfileScreen() {
   const route = useRoute();
   const isEditMode = route.name === 'EditProfile';
   const { isProfileCompleted } = useAuthStore();
-  const { data: user, isLoading: isLoadingMe } = useMe();
-  const { data: business, isLoading: isLoadingBusiness } =
-    useBusinessSettings();
+  const { data: user, isLoading: isLoadingMe, isFetching: isFetchingMe } = useMe();
+  const {
+    data: business,
+    isLoading: isLoadingBusiness,
+    isFetching: isFetchingBusiness,
+  } = useBusinessSettings();
   const { mutate: saveProfile, isPending: isSaving } = useSaveProfile();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
@@ -278,12 +282,25 @@ export function ProfileScreen() {
     hasPickedNonGstQr,
   ]);
 
-  const isLoadingInitial = isLoadingMe || isLoadingBusiness;
+  const isLoadingInitial =
+    isLoadingMe ||
+    isLoadingBusiness ||
+    (!user && isFetchingMe) ||
+    (!business && isFetchingBusiness);
   const isBusy = isSaving || isLoggingOut;
   const isEmailValid = EMAIL_REGEX.test(email.trim());
   const hasLogo = Boolean(logoUri);
+  const initialEditName = (business?.businessName || user?.name || '').trim();
+  const initialEditEmail = (business?.email || user?.email || '').trim();
+  const hasEditProfileChanges =
+    hasPickedLogo ||
+    companyName.trim() !== initialEditName ||
+    email.trim() !== initialEditEmail;
   const canSaveEditMode =
-    companyName.trim().length >= 2 && isEmailValid && hasLogo;
+    companyName.trim().length >= 2 &&
+    isEmailValid &&
+    hasLogo &&
+    hasEditProfileChanges;
 
   const handleSelectLogo = (uri: string) => {
     setHasPickedLogo(true);
@@ -494,6 +511,7 @@ export function ProfileScreen() {
       },
       {
         onSuccess: async () => {
+          setHasPickedLogo(false);
           popup.success(
             'Profile Updated',
             'Company profile saved successfully.',
@@ -803,10 +821,12 @@ export function ProfileScreen() {
                   >
                     {stampUri ? (
                       <>
-                        <Image
-                          source={{ uri: stampUri }}
+                        <SkeletonImage
+                          uri={stampUri}
+                          containerStyle={styles.sigImage}
                           style={styles.sigImage}
                           resizeMode="contain"
+                          borderRadius={radius.md}
                         />
                         <View style={styles.sigOverlayActions}>
                           <TouchableOpacity
@@ -951,10 +971,12 @@ export function ProfileScreen() {
                       >
                         {qrUri ? (
                           <>
-                            <Image
-                              source={{ uri: qrUri }}
+                            <SkeletonImage
+                              uri={qrUri}
+                              containerStyle={styles.sigImage}
                               style={styles.sigImage}
                               resizeMode="contain"
+                              borderRadius={radius.md}
                             />
                             <View style={styles.sigOverlayActions}>
                               <TouchableOpacity
@@ -1022,10 +1044,12 @@ export function ProfileScreen() {
                       >
                         {nonGstQrUri ? (
                           <>
-                            <Image
-                              source={{ uri: nonGstQrUri }}
+                            <SkeletonImage
+                              uri={nonGstQrUri}
+                              containerStyle={styles.sigImage}
                               style={styles.sigImage}
                               resizeMode="contain"
+                              borderRadius={radius.md}
                             />
                             <View style={styles.sigOverlayActions}>
                               <TouchableOpacity
@@ -2169,5 +2193,67 @@ const styles = StyleSheet.create({
   accountRadioCircleActive: {
     borderColor: colors.primary,
     backgroundColor: colors.primary,
+  },
+  accountSectionLabel: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    color: colors.textMuted,
+    letterSpacing: 0.6,
+    marginTop: spacing.xl,
+    marginBottom: spacing.xs + 2,
+    marginLeft: 2,
+  },
+  accountCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    marginBottom: spacing.lg,
+  },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  accountDivider: {
+    height: 1,
+    backgroundColor: colors.borderSubtle,
+    marginLeft: spacing.md + 38 + spacing.md,
+  },
+  accountIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountDangerIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    backgroundColor: colors.dangerBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountInfo: {
+    flex: 1,
+  },
+  accountTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: colors.textPrimary,
+  },
+  accountDangerTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: colors.danger,
+  },
+  accountSub: {
+    fontSize: fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
 });

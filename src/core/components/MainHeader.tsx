@@ -3,11 +3,9 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Bell, Building2, Share2 } from 'lucide-react-native';
+import { Bell, Building2 } from 'lucide-react-native';
 import { getApiOrigin } from '../api';
 import type { RootStackParamList } from '../navigation/types';
-import { popup } from '../store/popupStore';
-import { useStockSelectionStore } from '../store/stockSelectionStore';
 import { colors, fontSize, fontWeight, radius, spacing } from '../theme';
 import { useBusinessSettings, useMe } from '../../modules/auth/hooks';
 import { SkeletonBox } from './SkeletonBox';
@@ -21,7 +19,6 @@ export function MainHeader({ onPressNotification }: MainHeaderProps) {
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { data: business, isLoading: isLoadingBusiness } = useBusinessSettings();
   const { data: user, isLoading: isLoadingMe } = useMe();
-  const { selectedCount } = useStockSelectionStore();
   const isOwnerOrManager =
     !user?.role || user.role === 'OWNER' || user.role === 'MANAGER';
 
@@ -35,13 +32,6 @@ export function MainHeader({ onPressNotification }: MainHeaderProps) {
 
   const isHeaderLoading =
     (isLoadingBusiness && !business) || (isLoadingMe && !user);
-
-  const handlePressShare = () => {
-    popup.info(
-      'Share Stock (Under Development)',
-      `Sharing ${selectedCount} selected item${selectedCount === 1 ? '' : 's'} with stock name, code & quantity is currently under development.`,
-    );
-  };
 
   const origin = getApiOrigin();
   const companyName =
@@ -82,16 +72,7 @@ export function MainHeader({ onPressNotification }: MainHeaderProps) {
           )}
         </View>
 
-        {selectedCount > 0 ? (
-          <TouchableOpacity
-            style={styles.shareBtn}
-            onPress={handlePressShare}
-            activeOpacity={0.75}
-          >
-            <Share2 size={17} color={colors.primary} />
-            <Text style={styles.shareCountText}>{selectedCount}</Text>
-          </TouchableOpacity>
-        ) : isOwnerOrManager ? (
+        {isOwnerOrManager ? (
           <TouchableOpacity
             style={styles.iconBtn}
             onPress={handlePressNotification}

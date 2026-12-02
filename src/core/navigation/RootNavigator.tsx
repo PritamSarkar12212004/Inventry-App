@@ -10,7 +10,12 @@ import { IosLoader } from '../components/IosLoader';
 import { colors, fontWeight } from '../theme';
 import { authStore, useAuthStore } from '../store/authStore';
 import { useRealtimeSync } from '../hooks/useRealtimeSync';
-import { ProfileScreen, StaffManagementScreen, useMe } from '../../modules/auth';
+import {
+  AccountScreen,
+  ProfileScreen,
+  StaffManagementScreen,
+  useMe,
+} from '../../modules/auth';
 import {
   BusinessHubScreen,
   BusinessSettingsScreen,
@@ -228,6 +233,11 @@ export default function RootNavigator() {
               name="EditProfile"
               component={ProfileScreen}
               options={{ title: 'Edit Profile' }}
+            />
+            <RootStack.Screen
+              name="Account"
+              component={AccountScreen}
+              options={{ title: 'Account' }}
             />
             <RootStack.Screen
               name="Finance"

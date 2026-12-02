@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Image,
   ScrollView,
@@ -15,19 +15,19 @@ import {
   BellRing,
   Building2,
   ChevronRight,
-  LogOut,
   Mail,
   Phone,
-  User,
+  ShieldCheck,
   Users,
   Wallet,
 } from 'lucide-react-native';
 import { getApiOrigin } from '../../../core/api';
-import { IosConfirmModal } from '../../../core/components/IosConfirmModal';
 import type { RootStackParamList } from '../../../core/navigation/types';
-import { authStore } from '../../../core/store/authStore';
 import { colors, fontSize, fontWeight, radius, spacing } from '../../../core/theme';
-import { useBusinessSettings, useLogout, useMe } from '../hooks';
+import {
+  useBusinessSettings,
+  useMe,
+} from '../hooks';
 import { ProfileTabSkeleton } from '../skeletons';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -40,8 +40,6 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
   const navigation = useNavigation<NavProp>();
   const { data: user, isLoading: isLoadingMe } = useMe();
   const { data: business, isLoading: isLoadingBusiness } = useBusinessSettings();
-  const { mutate: logout, isPending: isLoggingOut } = useLogout();
-  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
   if ((isLoadingMe && !user) || (isLoadingBusiness && !business)) {
     return (
@@ -61,15 +59,6 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
       : `${getApiOrigin()}${business.logoUrl}`
     : null;
 
-  const handleConfirmLogout = () => {
-    setLogoutModalOpen(false);
-    logout(undefined, {
-      onSettled: () => {
-        authStore.logout();
-      },
-    });
-  };
-
   const isOwner = !user?.role || user.role === 'OWNER';
   const isOwnerOrManager =
     !user?.role || user.role === 'OWNER' || user.role === 'MANAGER';
@@ -84,8 +73,8 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
 
   const handleNavigate = (
     screen:
+      | 'Account'
       | 'Analytics'
-      | 'EditProfile'
       | 'Finance'
       | 'BusinessHub'
       | 'Reminders'
@@ -101,8 +90,12 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile Summary Card */}
-        <View style={styles.profileCard}>
+        {/* Profile Summary Card — Tap to open Account */}
+        <TouchableOpacity
+          style={styles.profileCard}
+          activeOpacity={0.8}
+          onPress={() => handleNavigate('Account')}
+        >
           <View style={styles.avatarWrap}>
             {logoUrl ? (
               <Image
@@ -119,27 +112,29 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
             <Text style={styles.companyName} numberOfLines={1}>
               {companyName}
             </Text>
-            <View
-              style={{
-                alignSelf: 'flex-start',
-                backgroundColor: colors.primarySoft,
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: radius.full,
-                marginTop: 2,
-                marginBottom: 4,
-              }}
-            >
-              <Text
+            {!isOwner ? (
+              <View
                 style={{
-                  fontSize: 10,
-                  fontWeight: fontWeight.bold,
-                  color: colors.primary,
+                  alignSelf: 'flex-start',
+                  backgroundColor: colors.primarySoft,
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                  borderRadius: radius.full,
+                  marginTop: 2,
+                  marginBottom: 4,
                 }}
               >
-                Position: {roleDisplayLabel}
-              </Text>
-            </View>
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: fontWeight.bold,
+                    color: colors.primary,
+                  }}
+                >
+                  Position: {roleDisplayLabel}
+                </Text>
+              </View>
+            ) : null}
             <View style={styles.metaRow}>
               <Phone size={12} color={colors.textSecondary} />
               <Text style={styles.metaText}>{phone}</Text>
@@ -153,7 +148,8 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
               </View>
             ) : null}
           </View>
-        </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </TouchableOpacity>
 
         {/* Settings List — Strictly role-gated */}
         {isOwnerOrManager ? (
@@ -195,28 +191,6 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
                 </View>
                 <ChevronRight size={18} color={colors.textMuted} />
               </TouchableOpacity>
-
-              {isOwner ? (
-                <>
-                  <View style={styles.divider} />
-                  <TouchableOpacity
-                    style={styles.menuRow}
-                    activeOpacity={0.75}
-                    onPress={() => handleNavigate('EditProfile')}
-                  >
-                    <View style={styles.iconBox}>
-                      <User size={19} color={colors.primary} />
-                    </View>
-                    <View style={styles.menuInfo}>
-                      <Text style={styles.menuTitle}>Edit Profile</Text>
-                      <Text style={styles.menuSub}>
-                        Company logo, name & email address
-                      </Text>
-                    </View>
-                    <ChevronRight size={18} color={colors.textMuted} />
-                  </TouchableOpacity>
-                </>
-              ) : null}
 
               <View style={styles.divider} />
               <TouchableOpacity
@@ -280,37 +254,28 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
           </>
         ) : null}
 
-        {/* Logout */}
-        <View style={styles.logoutGroup}>
+        {/* Account Tab (All Roles — Privacy Policy, Delete Account & Log Out inside) */}
+        <View style={[styles.menuGroup, { marginTop: spacing.lg }]}>
           <TouchableOpacity
             style={styles.menuRow}
             activeOpacity={0.75}
-            onPress={() => setLogoutModalOpen(true)}
-            disabled={isLoggingOut}
+            onPress={() => handleNavigate('Account')}
           >
-            <View style={styles.logoutIconBox}>
-              <LogOut size={19} color={colors.danger} />
+            <View style={styles.iconBox}>
+              <ShieldCheck size={19} color={colors.primary} />
             </View>
             <View style={styles.menuInfo}>
-              <Text style={styles.logoutText}>
-                {isLoggingOut ? 'Logging out...' : 'Log Out'}
+              <Text style={styles.menuTitle}>Account</Text>
+              <Text style={styles.menuSub}>
+                Privacy policy, account deletion &amp; sign out
               </Text>
-              <Text style={styles.menuSub}>Sign out from this device</Text>
             </View>
+            <ChevronRight size={18} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
 
         <Text style={styles.versionFooter}>BillKarta by Suyukt • v1.0.1</Text>
       </ScrollView>
-
-      <IosConfirmModal
-        visible={logoutModalOpen}
-        title="Log Out"
-        message="Are you sure you want to log out from your account?"
-        confirmText="Log Out"
-        onCancel={() => setLogoutModalOpen(false)}
-        onConfirm={handleConfirmLogout}
-      />
     </SafeAreaView>
   );
 }

@@ -160,6 +160,22 @@ export function ProductFormScreen({ route, navigation }: Props) {
     });
   };
 
+  const hasChanges = (() => {
+    if (!product || !initialized) return false;
+    const trimmedName = name.trim();
+    const trimmedCategory = category.trim();
+    const nameChanged = trimmedName !== (product.name || '').trim();
+    const categoryChanged =
+      trimmedCategory !== (product.category || 'General').trim();
+    const keptSet = new Set(imageUris);
+    const hasRemoved = initialImages.some(
+      (img) => !keptSet.has(img.uri) && Boolean(img.id),
+    );
+    const initialSet = new Set(initialImages.map((img) => img.uri));
+    const hasAdded = imageUris.some((uri) => !initialSet.has(uri));
+    return nameChanged || categoryChanged || hasRemoved || hasAdded;
+  })();
+
   if (isLoading || !initialized) {
     return <ProductFormSkeleton />;
   }
@@ -190,7 +206,7 @@ export function ProductFormScreen({ route, navigation }: Props) {
             <AuthButton
               title="Save Changes"
               onPress={handleSave}
-              disabled={isDeleting}
+              disabled={!hasChanges || isDeleting}
               loading={isSaving}
             />
 

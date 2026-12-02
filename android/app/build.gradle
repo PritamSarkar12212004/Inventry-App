@@ -79,7 +79,7 @@ android {
 
     namespace "com.inventory"
     defaultConfig {
-        applicationId "com.inventory"
+        applicationId "com.suyukt.billkarta"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

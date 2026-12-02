@@ -23,6 +23,7 @@ import {
   BookUser,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Lock,
   Phone,
@@ -131,12 +132,15 @@ export function StaffManagementScreen() {
   );
   const addSheetRef = useRef<BottomSheetModal>(null);
   const contactSheetRef = useRef<BottomSheetModal>(null);
+  const manageSheetRef = useRef<BottomSheetModal>(null);
   const addSnapPoints = useMemo(() => ['82%', '95%'], []);
   const contactSnapPoints = useMemo(() => ['92%'], []);
+  const manageSnapPoints = useMemo(() => ['52%'], []);
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [selectedRole, setSelectedRole] = useState<WorkerRole>('GODOWN_STAFF');
+  const [manageTargetId, setManageTargetId] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<StaffMember | null>(null);
   const [showRoleGuide, setShowRoleGuide] = useState(false);
   const [isContactSheetOpen, setIsContactSheetOpen] = useState(false);
@@ -265,6 +269,8 @@ export function StaffManagementScreen() {
     mutationFn: (id: string) => apiDelete(`/auth/staff/${id}`),
     onSuccess: () => {
       setRemoveTarget(null);
+      setManageTargetId(null);
+      manageSheetRef.current?.dismiss();
       queryClient.invalidateQueries({ queryKey: STAFF_QUERY_KEY });
       popup.success('Worker Removed', 'Access revoked and signed out.');
     },
@@ -276,6 +282,20 @@ export function StaffManagementScreen() {
       );
     },
   });
+
+  const manageTarget = useMemo(
+    () => staffList.find((s) => s.id === manageTargetId) ?? null,
+    [staffList, manageTargetId],
+  );
+
+  const openManageSheet = useCallback((member: StaffMember) => {
+    setManageTargetId(member.id);
+    manageSheetRef.current?.present();
+  }, []);
+
+  const closeManageSheet = useCallback(() => {
+    manageSheetRef.current?.dismiss();
+  }, []);
 
   const handleAdd = () => {
     const cleanName = name.trim();
@@ -424,103 +444,53 @@ export function StaffManagementScreen() {
               }}
             />
           }
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <View style={styles.cardTop}>
-                <View style={styles.avatar}>
-                  <Users size={18} color={colors.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.workerName}>{item.name || 'Worker'}</Text>
-                  <View style={styles.phoneRow}>
-                    <Phone size={12} color={colors.textMuted} />
-                    <Text style={styles.workerPhone}>+91 {item.phone}</Text>
+          renderItem={({ item }) => {
+            const canManageItem = isOwner || item.role !== 'MANAGER';
+            return (
+              <TouchableOpacity
+                style={styles.card}
+                activeOpacity={canManageItem ? 0.78 : 1}
+                disabled={!canManageItem}
+                onPress={() => openManageSheet(item)}
+              >
+                <View style={styles.cardTop}>
+                  <View style={styles.avatar}>
+                    <Users size={18} color={colors.primary} />
                   </View>
-                </View>
-                <View style={styles.roleBadge}>
-                  <Text style={styles.roleBadgeText}>
-                    {roleLabel(item.role)}
-                  </Text>
-                </View>
-              </View>
-
-              {isOwner || item.role !== 'MANAGER' ? (
-                <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-                  {assignableRoles.map((opt) => {
-                    const active = item.role === opt.key;
-                    return (
-                      <TouchableOpacity
-                        key={opt.key}
-                        disabled={active || updateMutation.isPending}
-                        onPress={() =>
-                          updateMutation.mutate({
-                            id: item.id,
-                            payload: { role: opt.key },
-                          })
-                        }
-                        style={{
-                          flex: 1,
-                          paddingVertical: 6,
-                          borderRadius: radius.sm,
-                          borderWidth: 1,
-                          borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active
-                            ? colors.primarySoft
-                            : colors.surfaceSubtle,
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontSize: 11,
-                            fontWeight: active
-                              ? fontWeight.bold
-                              : fontWeight.semibold,
-                            color: active ? colors.primary : colors.textSecondary,
-                          }}
-                        >
-                          {opt.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              ) : null}
-
-              {isOwner || item.role !== 'MANAGER' ? (
-                <View style={styles.cardActions}>
-                  <View style={styles.activeRow}>
-                    <Text style={styles.activeLabel}>
-                      {item.isActive ? 'Active Access' : 'Access Paused'}
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.workerName}>
+                      {item.name || 'Worker'}
                     </Text>
-                    <Switch
-                      value={item.isActive}
-                      disabled={updateMutation.isPending}
-                      onValueChange={(val) =>
-                        updateMutation.mutate({
-                          id: item.id,
-                          payload: { isActive: val },
-                        })
-                      }
-                      trackColor={{
-                        false: colors.border,
-                        true: colors.primarySoft,
-                      }}
-                      thumbColor={item.isActive ? colors.primary : colors.textMuted}
-                    />
+                    <View style={styles.phoneRow}>
+                      <Phone size={12} color={colors.textMuted} />
+                      <Text style={styles.workerPhone}>+91 {item.phone}</Text>
+                    </View>
                   </View>
-
-                  <TouchableOpacity
-                    style={styles.removeBtn}
-                    onPress={() => setRemoveTarget(item)}
-                  >
-                    <Trash2 size={15} color={colors.danger} />
-                    <Text style={styles.removeText}>Remove</Text>
-                  </TouchableOpacity>
+                  <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                    <View style={styles.roleBadge}>
+                      <Text style={styles.roleBadgeText}>
+                        {roleLabel(item.role)}
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        fontSize: 10,
+                        fontWeight: fontWeight.semibold,
+                        color: item.isActive
+                          ? colors.success
+                          : colors.textMuted,
+                      }}
+                    >
+                      {item.isActive ? '● Active' : '● Paused'}
+                    </Text>
+                  </View>
+                  {canManageItem ? (
+                    <ChevronRight size={17} color={colors.textMuted} />
+                  ) : null}
                 </View>
-              ) : null}
-            </View>
-          )}
+              </TouchableOpacity>
+            );
+          }}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <View style={styles.emptyIcon}>
@@ -774,6 +744,157 @@ export function StaffManagementScreen() {
             }
           />
         )}
+      </BottomSheetModal>
+
+      {/* Manage Staff Details Bottom Sheet (Role, Active Toggle, Remove tucked inside) */}
+      <BottomSheetModal
+        ref={manageSheetRef}
+        snapPoints={manageSnapPoints}
+        backdropComponent={renderBackdrop}
+        enablePanDownToClose
+        onDismiss={() => setManageTargetId(null)}
+        backgroundStyle={styles.sheetBg}
+        handleIndicatorStyle={styles.sheetHandle}
+      >
+        {manageTarget ? (
+          <BottomSheetScrollView
+            contentContainerStyle={{
+              paddingHorizontal: spacing.lg,
+              paddingBottom: Math.max(insets.bottom, 20) + 16,
+              gap: spacing.md,
+            }}
+          >
+            <View style={styles.sheetHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sheetTitle}>
+                  {manageTarget.name || 'Worker'}
+                </Text>
+                <Text style={styles.workerPhone}>
+                  +91 {manageTarget.phone} • {roleLabel(manageTarget.role)}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={closeManageSheet}
+                style={styles.sheetCloseBtn}
+              >
+                <X size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ gap: 8 }}>
+              <Text style={styles.fieldLabel}>Position</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {assignableRoles.map((opt) => {
+                  const active = manageTarget.role === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      disabled={active || updateMutation.isPending}
+                      onPress={() =>
+                        updateMutation.mutate({
+                          id: manageTarget.id,
+                          payload: { role: opt.key },
+                        })
+                      }
+                      style={{
+                        flex: 1,
+                        paddingVertical: 10,
+                        borderRadius: radius.md,
+                        borderWidth: 1.2,
+                        borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active
+                          ? colors.primarySoft
+                          : colors.surfaceSubtle,
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: fontSize.xs,
+                          fontWeight: active
+                            ? fontWeight.bold
+                            : fontWeight.semibold,
+                          color: active ? colors.primary : colors.textSecondary,
+                        }}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: colors.surfaceSubtle,
+                borderRadius: radius.md,
+                borderWidth: 1,
+                borderColor: colors.border,
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.sm + 4,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    fontSize: fontSize.sm,
+                    fontWeight: fontWeight.semibold,
+                    color: colors.textPrimary,
+                  }}
+                >
+                  {manageTarget.isActive ? 'Active Access' : 'Access Paused'}
+                </Text>
+                <Text style={{ fontSize: fontSize.xs, color: colors.textMuted }}>
+                  Turn off to temporarily pause login access
+                </Text>
+              </View>
+              <Switch
+                value={manageTarget.isActive}
+                disabled={updateMutation.isPending}
+                onValueChange={(val) =>
+                  updateMutation.mutate({
+                    id: manageTarget.id,
+                    payload: { isActive: val },
+                  })
+                }
+                trackColor={{
+                  false: colors.border,
+                  true: colors.primarySoft,
+                }}
+                thumbColor={
+                  manageTarget.isActive ? colors.primary : colors.textMuted
+                }
+              />
+            </View>
+
+            <TouchableOpacity
+              style={[
+                styles.removeBtn,
+                {
+                  justifyContent: 'center',
+                  paddingVertical: 13,
+                  borderRadius: radius.md,
+                  marginTop: spacing.xs,
+                },
+              ]}
+              activeOpacity={0.8}
+              onPress={() => {
+                const target = manageTarget;
+                closeManageSheet();
+                setRemoveTarget(target);
+              }}
+            >
+              <Trash2 size={16} color={colors.danger} />
+              <Text style={[styles.removeText, { fontSize: fontSize.sm }]}>
+                Remove Staff Member
+              </Text>
+            </TouchableOpacity>
+          </BottomSheetScrollView>
+        ) : null}
       </BottomSheetModal>
 
       <IosConfirmModal
@@ -1097,5 +1218,33 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     color: colors.textMuted,
     paddingVertical: spacing.xl,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xs,
+  },
+  sheetTitle: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: colors.textPrimary,
+  },
+  sheetCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fieldLabel: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });

@@ -47,6 +47,10 @@ export function useRealtimeSync(isAuthenticated: boolean) {
         invalidateBusinessData();
       });
 
+      socket.on('staff:updated', () => {
+        queryClient.invalidateQueries({ queryKey: ['auth', 'staff'] });
+      });
+
       socket.on(
         'auth:force_logout',
         async (payload?: { reason?: string }) => {

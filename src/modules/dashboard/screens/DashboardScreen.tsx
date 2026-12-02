@@ -509,48 +509,50 @@ export function DashboardScreen() {
           />
         }
       >
-        {/* Position Strip */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: colors.surface,
-            borderRadius: radius.md,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm + 2,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: fontSize.xs,
-              fontWeight: fontWeight.semibold,
-              color: colors.textSecondary,
-            }}
-          >
-            Position
-          </Text>
+        {/* Position Strip — Shown only for staff (Manager), hidden for Owner */}
+        {role === 'MANAGER' ? (
           <View
             style={{
-              backgroundColor: colors.primarySoft,
-              paddingHorizontal: 10,
-              paddingVertical: 3,
-              borderRadius: radius.full,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: colors.surface,
+              borderRadius: radius.md,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm + 2,
+              borderWidth: 1,
+              borderColor: colors.border,
             }}
           >
             <Text
               style={{
                 fontSize: fontSize.xs,
-                fontWeight: fontWeight.bold,
-                color: colors.primary,
+                fontWeight: fontWeight.semibold,
+                color: colors.textSecondary,
               }}
             >
-              {role === 'MANAGER' ? 'Manager' : 'Owner'}
+              Position
             </Text>
+            <View
+              style={{
+                backgroundColor: colors.primarySoft,
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+                borderRadius: radius.full,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: fontSize.xs,
+                  fontWeight: fontWeight.bold,
+                  color: colors.primary,
+                }}
+              >
+                Manager
+              </Text>
+            </View>
           </View>
-        </View>
+        ) : null}
 
         {/* Quick Actions */}
         <View style={styles.quickRow}>

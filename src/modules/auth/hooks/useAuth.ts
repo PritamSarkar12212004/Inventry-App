@@ -202,3 +202,23 @@ export function useLogout() {
     },
   });
 }
+
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => authApi.deleteAccount(),
+    onSuccess: async () => {
+      authLogger.info('deleteAccount:complete');
+      await Promise.all([
+        secureStorage.clearTokens(),
+        secureStorage.setProfileCompleted(false),
+      ]);
+      queryClient.clear();
+      authStore.logout();
+    },
+    onError: (err) => {
+      authLogger.error('deleteAccount:error', err);
+    },
+  });
+}

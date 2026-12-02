@@ -7,4 +7,5 @@ export {
   useBusinessSettings,
   useSaveProfile,
   useLogout,
+  useDeleteAccount,
 } from './useAuth';

@@ -1,8 +1,9 @@
 import React from 'react';
-import { Image, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Building2, Camera } from 'lucide-react-native';
+import { SkeletonImage } from '../../../core/components/SkeletonImage';
 import { safeLaunchImageLibrary } from '../../../core/util/safeImagePicker';
-import { colors } from '../../../core/theme';
+import { colors, radius } from '../../../core/theme';
 import { compressImageUri } from '../../../core/util/imageCompressor';
 import { profileStyles } from '../styles';
 
@@ -41,7 +42,12 @@ export function CompanyLogoPicker({
         activeOpacity={0.8}
       >
         {logoUri ? (
-          <Image source={{ uri: logoUri }} style={profileStyles.logoImage} />
+          <SkeletonImage
+            uri={logoUri}
+            style={profileStyles.logoImage}
+            resizeMode="cover"
+            borderRadius={radius.full}
+          />
         ) : (
           <Building2 size={32} color={colors.primary} />
         )}
