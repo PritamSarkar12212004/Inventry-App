@@ -52,6 +52,7 @@ export const authStyles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.xs,
     lineHeight: 20,
+    minHeight: 40,
   },
   sheetWrapper: {
     flex: 1,
@@ -141,6 +142,7 @@ export const authStyles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.sm,
     lineHeight: 18,
+    minHeight: 36,
   },
   bottomArea: {
     marginTop: spacing.xxl,
