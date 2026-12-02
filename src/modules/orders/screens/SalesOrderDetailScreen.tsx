@@ -31,6 +31,7 @@ import { IosSlideToDelete } from '../../../core/components/IosSlideToDelete';
 import { popup } from '../../../core/store/popupStore';
 import { colors, fontSize, fontWeight, radius, spacing } from '../../../core/theme';
 import { AuthButton } from '../../auth/components';
+import { useMe } from '../../auth';
 import type { ApiResponse } from '../../auth/types';
 import { inventoryStyles } from '../../inventory/styles';
 import { downloadAndShareOrderPdf } from '../functions';
@@ -76,6 +77,8 @@ export function SalesOrderDetailScreen({ route, navigation }: Props) {
   const { data: order, isLoading } = useSalesOrderDetail(orderId);
   const { mutate: recordPayment, isPending: isRecordingPayment } =
     useRecordOrderPayment();
+  const { data: me } = useMe();
+  const isOwner = !me?.role || me.role === 'OWNER';
   const { mutate: deleteOrder, isPending: isDeleting } =
     useDeleteSalesOrder();
 
@@ -442,7 +445,7 @@ export function SalesOrderDetailScreen({ route, navigation }: Props) {
             ) : null}
           </View>
 
-          {!isPaidFull ? (
+          {isOwner && !isPaidFull ? (
             <View style={styles.deleteWrap}>
               <IosSlideToDelete
                 label="Slide to Delete Order"
@@ -491,7 +494,7 @@ export function SalesOrderDetailScreen({ route, navigation }: Props) {
           <Text style={styles.modalInputLabel}>Amount Received (₹) *</Text>
           <BottomSheetTextInput
             style={styles.input}
-            placeholder="Enter amount (e.g. 5000)"
+            placeholder="Enter amount"
             placeholderTextColor={colors.textMuted}
             keyboardType="decimal-pad"
             value={payAmountText}
@@ -501,7 +504,7 @@ export function SalesOrderDetailScreen({ route, navigation }: Props) {
           <Text style={styles.modalInputLabel}>Note (Optional)</Text>
           <BottomSheetTextInput
             style={styles.input}
-            placeholder="e.g. First installment"
+            placeholder="Enter payment note"
             placeholderTextColor={colors.textMuted}
             value={payNote}
             onChangeText={setPayNote}

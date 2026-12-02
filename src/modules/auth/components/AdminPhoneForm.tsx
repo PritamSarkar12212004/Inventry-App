@@ -7,14 +7,21 @@ import { authStyles } from '../styles';
 type AdminPhoneFormProps = {
   phone: string;
   onChangePhone: (value: string) => void;
+  label?: string;
+  helperText?: string;
 };
 
-export function AdminPhoneForm({ phone, onChangePhone }: AdminPhoneFormProps) {
+export function AdminPhoneForm({
+  phone,
+  onChangePhone,
+  label = AUTH_COPY.admin.phoneLabel,
+  helperText = AUTH_COPY.admin.phoneHelper,
+}: AdminPhoneFormProps) {
   const [focused, setFocused] = useState(false);
 
   return (
     <>
-      <Text style={authStyles.label}>{AUTH_COPY.admin.phoneLabel}</Text>
+      <Text style={authStyles.label}>{label}</Text>
       <View
         style={[authStyles.inputRow, focused && authStyles.inputRowFocused]}
       >
@@ -35,7 +42,7 @@ export function AdminPhoneForm({ phone, onChangePhone }: AdminPhoneFormProps) {
           onBlur={() => setFocused(false)}
         />
       </View>
-      <Text style={authStyles.helperText}>{AUTH_COPY.admin.phoneHelper}</Text>
+      <Text style={authStyles.helperText}>{helperText}</Text>
     </>
   );
 }

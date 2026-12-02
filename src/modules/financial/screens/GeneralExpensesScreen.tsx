@@ -489,7 +489,7 @@ export function GeneralExpensesScreen() {
             </Text>
             <BottomSheetTextInput
               style={styles.input}
-              placeholder="e.g. Office Rent, Electricity, Travel"
+              placeholder="Enter category name"
               placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={setName}

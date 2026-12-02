@@ -38,6 +38,7 @@ import {
   useInventorySummary,
 } from '../../inventory/hooks';
 import { useInfiniteSalesOrders } from '../../orders/hooks';
+import { useMe } from '../../auth';
 import { DashboardSkeleton } from '../skeletons';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -65,13 +66,19 @@ function getInitials(name: string): string {
 
 export function DashboardScreen() {
   const navigation = useNavigation<NavProp>();
+  const { data: me } = useMe();
+  const role = me?.role || 'OWNER';
+  const isOwnerOrManager = role === 'OWNER' || role === 'MANAGER';
+  const isBillingStaff = role === 'BILLING_STAFF';
+  const isGodownStaff = role === 'GODOWN_STAFF';
+  const canViewBilling = isOwnerOrManager || isBillingStaff;
 
   const {
     data: overview,
     isLoading: overviewLoading,
     isRefetching: overviewRefetching,
     refetch: refetchOverview,
-  } = useFinancialOverview();
+  } = useFinancialOverview(undefined, undefined, isOwnerOrManager);
 
   const {
     data: invSummary,
@@ -84,13 +91,22 @@ export function DashboardScreen() {
     data: outstandingData,
     isLoading: outLoading,
     refetch: refetchOut,
-  } = useCustomerOutstanding();
+  } = useCustomerOutstanding(undefined, undefined, undefined, canViewBilling);
 
   const {
     data: ordersPages,
     isLoading: ordersLoading,
     refetch: refetchOrders,
-  } = useInfiniteSalesOrders(undefined, undefined, 'DATE_DESC');
+  } = useInfiniteSalesOrders(
+    undefined,
+    undefined,
+    'DATE_DESC',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    canViewBilling,
+  );
 
   const {
     data: lowStockPages,
@@ -116,18 +132,20 @@ export function DashboardScreen() {
   );
 
   const isInitialLoading =
-    (overviewLoading && !overview) ||
+    (isOwnerOrManager && overviewLoading && !overview) ||
     (invLoading && !invSummary) ||
-    (outLoading && !outstandingData) ||
-    (ordersLoading && !ordersPages);
+    (canViewBilling && outLoading && !outstandingData) ||
+    (canViewBilling && ordersLoading && !ordersPages);
 
-  const isRefreshing = overviewRefetching || invRefetching;
+  const isRefreshing = (isOwnerOrManager && overviewRefetching) || invRefetching;
 
   const handleRefresh = () => {
-    refetchOverview();
+    if (isOwnerOrManager) refetchOverview();
     refetchInv();
-    refetchOut();
-    refetchOrders();
+    if (canViewBilling) {
+      refetchOut();
+      refetchOrders();
+    }
     refetchLowStock();
   };
 
@@ -147,6 +165,315 @@ export function DashboardScreen() {
       <View style={styles.screen}>
         <DashboardSkeleton />
       </View>
+    );
+  }
+
+  // Dedicated Godown / Stock Staff Dashboard (Zero financial / revenue / profit exposure)
+  if (isGodownStaff) {
+    return (
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 40 }}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+        }
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            padding: spacing.md,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: fontSize.xs, color: colors.textMuted }}>
+              Position
+            </Text>
+            <Text
+              style={{
+                fontSize: fontSize.md,
+                fontWeight: fontWeight.bold,
+                color: colors.textPrimary,
+                marginTop: 2,
+              }}
+            >
+              Stock Staff
+            </Text>
+          </View>
+          <View
+            style={{
+              backgroundColor: colors.primarySoft,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: radius.full,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: fontSize.xs,
+                fontWeight: fontWeight.bold,
+                color: colors.primary,
+              }}
+            >
+              {me?.name || 'Staff'}
+            </Text>
+          </View>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}>
+            <Text style={{ fontSize: fontSize.xs, color: colors.textSecondary }}>Total Products</Text>
+            <Text style={{ fontSize: fontSize.xl, fontWeight: fontWeight.bold, color: colors.textPrimary, marginTop: 4 }}>
+              {invSummary?.totalProducts ?? 0}
+            </Text>
+          </View>
+          <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}>
+            <Text style={{ fontSize: fontSize.xs, color: colors.textSecondary }}>Low / Out Stock</Text>
+            <Text style={{ fontSize: fontSize.xl, fontWeight: fontWeight.bold, color: colors.danger, marginTop: 4 }}>
+              {(invSummary?.lowStockCount ?? 0) + (invSummary?.outOfStockCount ?? 0)}
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            backgroundColor: colors.primary,
+            borderRadius: radius.md,
+            paddingVertical: 14,
+          }}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('StockEntryForm')}
+        >
+          <PackagePlus size={18} color={colors.surface} />
+          <Text style={{ color: colors.surface, fontSize: fontSize.md, fontWeight: fontWeight.bold }}>
+            Add Stock Entry
+          </Text>
+        </TouchableOpacity>
+
+        <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.border, gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.textPrimary }}>
+              Low Stock Alerts
+            </Text>
+            <TouchableOpacity onPress={() => navigateTab('StockTab', 'LowStock')}>
+              <Text style={{ fontSize: fontSize.xs, fontWeight: fontWeight.bold, color: colors.primary }}>
+                View All
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {lowStockItems.length === 0 ? (
+            <Text style={{ fontSize: fontSize.xs, color: colors.textMuted, paddingVertical: spacing.sm }}>
+              All stock levels look healthy.
+            </Text>
+          ) : (
+            lowStockItems.map((item) => (
+              <TouchableOpacity
+                key={item.productId}
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  paddingVertical: spacing.xs + 2,
+                  borderTopWidth: 1,
+                  borderColor: colors.borderSubtle,
+                }}
+                onPress={() =>
+                  navigation.navigate('StockEntryForm', {
+                    productId: item.productId,
+                    productName: item.productName,
+                    currentStock: item.currentStock,
+                    unit: item.unit,
+                  })
+                }
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.textPrimary }} numberOfLines={1}>
+                    {item.productName}
+                  </Text>
+                  <Text style={{ fontSize: fontSize.xs, color: colors.textSecondary }}>
+                    {item.productCode}
+                  </Text>
+                </View>
+                <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.danger }}>
+                  {item.currentStock} {item.unit}
+                </Text>
+              </TouchableOpacity>
+            ))
+          )}
+        </View>
+      </ScrollView>
+    );
+  }
+
+  // Dedicated Billing Staff Dashboard (Zero profit / expense / valuation / analytics exposure)
+  if (isBillingStaff) {
+    return (
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 40 }}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+        }
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            padding: spacing.md,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: fontSize.xs, color: colors.textMuted }}>
+              Position
+            </Text>
+            <Text
+              style={{
+                fontSize: fontSize.md,
+                fontWeight: fontWeight.bold,
+                color: colors.textPrimary,
+                marginTop: 2,
+              }}
+            >
+              Billing Staff
+            </Text>
+          </View>
+          <View
+            style={{
+              backgroundColor: colors.primarySoft,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: radius.full,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: fontSize.xs,
+                fontWeight: fontWeight.bold,
+                color: colors.primary,
+              }}
+            >
+              {me?.name || 'Staff'}
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            backgroundColor: colors.primary,
+            borderRadius: radius.md,
+            paddingVertical: 14,
+          }}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('SalesOrderForm')}
+        >
+          <ShoppingCart size={18} color={colors.surface} />
+          <Text style={{ color: colors.surface, fontSize: fontSize.md, fontWeight: fontWeight.bold }}>
+            Create New Sale / Bill
+          </Text>
+        </TouchableOpacity>
+
+        <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.border, gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.textPrimary }}>
+              Recent Sales Orders
+            </Text>
+            <TouchableOpacity onPress={() => navigateTab('SalesTab', 'SalesOrders')}>
+              <Text style={{ fontSize: fontSize.xs, fontWeight: fontWeight.bold, color: colors.primary }}>
+                View All
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {recentOrders.length === 0 ? (
+            <Text style={{ fontSize: fontSize.xs, color: colors.textMuted, paddingVertical: spacing.sm }}>
+              No sales orders yet.
+            </Text>
+          ) : (
+            recentOrders.map((ord) => (
+              <TouchableOpacity
+                key={ord._id}
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  paddingVertical: spacing.xs + 2,
+                  borderTopWidth: 1,
+                  borderColor: colors.borderSubtle,
+                }}
+                onPress={() => navigation.navigate('SalesOrderDetail', { orderId: ord._id })}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.textPrimary }} numberOfLines={1}>
+                    {ord.customerSnapshot?.name || ord.orderNumber}
+                  </Text>
+                  <Text style={{ fontSize: fontSize.xs, color: colors.textSecondary }}>
+                    {ord.orderNumber} • {formatDate(ord.orderDate)}
+                  </Text>
+                </View>
+                <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.textPrimary }}>
+                  {fmtMoney(ord.grandTotal)}
+                </Text>
+              </TouchableOpacity>
+            ))
+          )}
+        </View>
+
+        <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.border, gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.textPrimary }}>
+              Pending Customer Payments
+            </Text>
+            <TouchableOpacity onPress={() => navigateTab('SalesTab', 'Customers')}>
+              <Text style={{ fontSize: fontSize.xs, fontWeight: fontWeight.bold, color: colors.primary }}>
+                Customers
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {topPendingCustomers.length === 0 ? (
+            <Text style={{ fontSize: fontSize.xs, color: colors.textMuted, paddingVertical: spacing.sm }}>
+              No pending customer payments.
+            </Text>
+          ) : (
+            topPendingCustomers.map((c) => (
+              <View
+                key={c.customerId || c.customerName}
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  paddingVertical: spacing.xs + 2,
+                  borderTopWidth: 1,
+                  borderColor: colors.borderSubtle,
+                }}
+              >
+                <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>
+                  {c.customerName}
+                </Text>
+                <Text style={{ fontSize: fontSize.sm, fontWeight: fontWeight.bold, color: colors.danger }}>
+                  {fmtMoney(c.outstanding)}
+                </Text>
+              </View>
+            ))
+          )}
+        </View>
+      </ScrollView>
     );
   }
 
@@ -182,6 +509,49 @@ export function DashboardScreen() {
           />
         }
       >
+        {/* Position Strip */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: colors.surface,
+            borderRadius: radius.md,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm + 2,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: fontSize.xs,
+              fontWeight: fontWeight.semibold,
+              color: colors.textSecondary,
+            }}
+          >
+            Position
+          </Text>
+          <View
+            style={{
+              backgroundColor: colors.primarySoft,
+              paddingHorizontal: 10,
+              paddingVertical: 3,
+              borderRadius: radius.full,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: fontSize.xs,
+                fontWeight: fontWeight.bold,
+                color: colors.primary,
+              }}
+            >
+              {role === 'MANAGER' ? 'Manager' : 'Owner'}
+            </Text>
+          </View>
+        </View>
+
         {/* Quick Actions */}
         <View style={styles.quickRow}>
           <TouchableOpacity

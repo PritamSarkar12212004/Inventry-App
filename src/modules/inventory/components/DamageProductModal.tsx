@@ -197,7 +197,7 @@ export function DamageProductModal({
           <Text style={styles.label}>Reason / Notes (Optional)</Text>
           <BottomSheetTextInput
             style={[styles.input, styles.multilineInput]}
-            placeholder="e.g. Torn packaging, moisture damage, transit break..."
+            placeholder="Enter damage reason..."
             placeholderTextColor={colors.textMuted}
             value={reason}
             onChangeText={setReason}

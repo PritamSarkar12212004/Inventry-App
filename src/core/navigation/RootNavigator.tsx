@@ -9,7 +9,8 @@ import { PlaceholderScreen } from './PlaceholderScreen';
 import { IosLoader } from '../components/IosLoader';
 import { colors, fontWeight } from '../theme';
 import { authStore, useAuthStore } from '../store/authStore';
-import { ProfileScreen, StaffManagementScreen } from '../../modules/auth';
+import { useRealtimeSync } from '../hooks/useRealtimeSync';
+import { ProfileScreen, StaffManagementScreen, useMe } from '../../modules/auth';
 import {
   BusinessHubScreen,
   BusinessSettingsScreen,
@@ -99,6 +100,9 @@ const InvoiceDetailScreen = () => (
 
 export default function RootNavigator() {
   const { isAuthenticated, isProfileCompleted, isHydrating } = useAuthStore();
+  const { data: me } = useMe();
+  const isStaffUser = Boolean(me?.role && me.role !== 'OWNER');
+  useRealtimeSync(isAuthenticated);
 
   useEffect(() => {
     authStore.hydrate();
@@ -132,7 +136,7 @@ export default function RootNavigator() {
             component={AuthStack}
             options={{ headerShown: false }}
           />
-        ) : !isProfileCompleted ? (
+        ) : !isProfileCompleted && !isStaffUser ? (
           <RootStack.Screen
             name="Profile"
             component={ProfileScreen}
@@ -277,7 +281,7 @@ export default function RootNavigator() {
             <RootStack.Screen
               name="StaffManagement"
               component={StaffManagementScreen}
-              options={{ title: 'Staff & Worker Access' }}
+              options={{ title: 'Staff Access' }}
             />
             <RootStack.Screen
               name="PaymentQr"

@@ -28,8 +28,10 @@ export function useInfiniteSalesOrders(
   pendingOnly?: boolean,
   startDate?: string,
   endDate?: string,
+  enabled = true,
 ) {
   return useInfiniteQuery({
+    enabled,
     queryKey: [
       'orders',
       'list',

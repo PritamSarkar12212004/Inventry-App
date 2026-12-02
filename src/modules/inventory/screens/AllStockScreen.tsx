@@ -35,6 +35,7 @@ import {
 } from '../components';
 import { INVENTORY_COPY } from '../data';
 import { useInfiniteInventoryList, useInventorySummary } from '../hooks';
+import { useMe } from '../../auth';
 import { StockListSkeleton } from '../skeletons';
 import { inventoryStyles } from '../styles';
 import type { InventoryItem, ProductImageItem } from '../types';
@@ -236,8 +237,13 @@ export function AllStockScreen() {
     );
   }, [navigation]);
 
+  const { data: me } = useMe();
+  const isOwnerOrManager =
+    !me?.role || me.role === 'OWNER' || me.role === 'MANAGER';
+  const canAddStock = !me?.role || me.role !== 'BILLING_STAFF';
+
   const overviewHeader =
-    !selectionMode && !debouncedSearch && !selectedCategory ? (
+    isOwnerOrManager && !selectionMode && !debouncedSearch && !selectedCategory ? (
       <StockOverviewBanner
         summary={summaryData}
         isLoading={summaryLoading}
@@ -418,7 +424,7 @@ export function AllStockScreen() {
         />
       )}
 
-      {!selectionMode ? (
+      {canAddStock && !selectionMode ? (
         <TouchableOpacity
           style={inventoryStyles.fab}
           onPress={() => handleOpenAddStock()}

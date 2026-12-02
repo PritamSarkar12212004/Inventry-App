@@ -16,6 +16,7 @@ import { IosSlideToDelete } from '../../../core/components/IosSlideToDelete';
 import { popup } from '../../../core/store/popupStore';
 import { spacing } from '../../../core/theme';
 import { AuthButton } from '../../auth/components';
+import { useMe } from '../../auth';
 import type { ApiResponse } from '../../auth/types';
 import { NewProductFields } from '../components';
 import {
@@ -38,6 +39,8 @@ export function ProductFormScreen({ route, navigation }: Props) {
   const { data: product, isLoading } = useProductDetail(productId);
   const { mutate: updateProduct, isPending: isSaving } =
     useUpdateProductBasicDetails();
+  const { data: me } = useMe();
+  const isOwner = !me?.role || me.role === 'OWNER';
   const { mutate: deleteProduct, isPending: isDeleting } = useDeleteProduct();
 
   const isBusy = isSaving || isDeleting;
@@ -191,11 +194,13 @@ export function ProductFormScreen({ route, navigation }: Props) {
               loading={isSaving}
             />
 
-            <IosSlideToDelete
-              onConfirm={() => setConfirmDeleteVisible(true)}
-              loading={isDeleting}
-              disabled={isSaving}
-            />
+            {isOwner ? (
+              <IosSlideToDelete
+                onConfirm={() => setConfirmDeleteVisible(true)}
+                loading={isDeleting}
+                disabled={isSaving}
+              />
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

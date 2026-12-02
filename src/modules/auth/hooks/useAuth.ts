@@ -48,7 +48,11 @@ export function useVerifyOtp() {
         refreshToken: res.data.refreshToken,
       });
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, res.data.user);
-      authStore.login();
+      if (res.data.user?.role && res.data.user.role !== 'OWNER') {
+        await authStore.completeProfile();
+      } else {
+        authStore.login();
+      }
     },
     onError: (err) => {
       authLogger.error('verifyOtp:error', err);

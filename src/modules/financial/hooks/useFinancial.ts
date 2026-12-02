@@ -87,9 +87,14 @@ export const FINANCIAL_QUERY_KEYS = {
     ] as const,
 };
 
-export function useFinancialOverview(startDate?: string, endDate?: string) {
+export function useFinancialOverview(
+  startDate?: string,
+  endDate?: string,
+  enabled = true,
+) {
   return useQuery({
     queryKey: FINANCIAL_QUERY_KEYS.overview(startDate, endDate),
+    enabled,
     queryFn: async () => {
       const res = await financialApi.getOverview(
         startDate || endDate ? { startDate, endDate } : undefined,
@@ -148,6 +153,7 @@ export function useCustomerOutstanding(
   search?: string,
   startDate?: string,
   endDate?: string,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: FINANCIAL_QUERY_KEYS.customerOutstanding(
@@ -155,6 +161,7 @@ export function useCustomerOutstanding(
       startDate,
       endDate,
     ),
+    enabled,
     queryFn: async () => {
       const res = await financialApi.getCustomerOutstanding(
         search,
@@ -192,6 +199,7 @@ export function useProductExpenses(
   productId: string,
   startDate?: string,
   endDate?: string,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: [
@@ -199,6 +207,7 @@ export function useProductExpenses(
       startDate,
       endDate,
     ] as const,
+    enabled: Boolean(productId) && enabled,
     queryFn: async () => {
       const res = await financialApi.getExpenses({
         productId,
@@ -209,7 +218,6 @@ export function useProductExpenses(
       });
       return res.data?.items ?? [];
     },
-    enabled: Boolean(productId),
   });
 }
 

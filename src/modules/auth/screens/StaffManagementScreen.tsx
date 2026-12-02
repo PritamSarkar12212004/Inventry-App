@@ -1,21 +1,33 @@
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
-  Modal,
+  Keyboard,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  BottomSheetBackdrop,
+  BottomSheetFlatList,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  BottomSheetTextInput,
+  type BottomSheetBackdropProps,
+} from '@gorhom/bottom-sheet';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BookUser,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Lock,
   Phone,
   Plus,
+  Search,
   ShieldCheck,
   Trash2,
   UserPlus,
@@ -25,6 +37,10 @@ import {
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../../core/api';
 import { IosConfirmModal } from '../../../core/components/IosConfirmModal';
 import { IosLoader } from '../../../core/components/IosLoader';
+import {
+  usePhoneContacts,
+  type PhoneContactItem,
+} from '../../../core/hooks/usePhoneContacts';
 import { popup } from '../../../core/store/popupStore';
 import {
   colors,
@@ -47,21 +63,51 @@ const ROLE_OPTIONS: Array<{
   key: WorkerRole;
   label: string;
   desc: string;
+  allowed: string[];
+  restricted: string[];
 }> = [
   {
     key: 'MANAGER',
     label: 'Manager',
-    desc: 'Full operational access including reports, expenses & staff',
+    desc: 'Full day-to-day operations, reports, expenses & team oversight',
+    allowed: [
+      'Full Dashboard & Analytics',
+      'Stock, Sales, Customers & Suppliers',
+      'Expenses, Finance & Reminders',
+      'Add Billing & Stock Staff',
+    ],
+    restricted: [
+      'Company Bank / UPI / GSTIN Settings',
+      'Delete Products or Sales Orders',
+    ],
   },
   {
     key: 'BILLING_STAFF',
     label: 'Billing Staff',
-    desc: 'Sales orders, customers & stock view (Finance & settings hidden)',
+    desc: 'Counter billing, customer management & payment collection',
+    allowed: [
+      'Create Sales Orders & Share PDFs',
+      'Customers & Pending Payments',
+      'View Stock Quantities',
+    ],
+    restricted: [
+      'Profit, Finance, Expenses & Analytics',
+      'Suppliers, Settings & Delete Actions',
+    ],
   },
   {
     key: 'GODOWN_STAFF',
-    label: 'Godown / Factory Staff',
-    desc: 'Stock entry, manufacturing, GRN & damage (Finance & settings hidden)',
+    label: 'Stock Staff',
+    desc: 'Warehouse inventory tracking, stock entries & low-stock alerts',
+    allowed: [
+      'All Stock & Low Stock Alerts',
+      'Add Stock Entries & Damage Reports',
+      'Update Product Stock & Details',
+    ],
+    restricted: [
+      'Sales Orders, Customers & Revenue',
+      'Profit, Valuation, Finance & Settings',
+    ],
   },
 ];
 
@@ -72,11 +118,80 @@ const roleLabel = (role: string) =>
 
 export function StaffManagementScreen() {
   const queryClient = useQueryClient();
-  const [modalOpen, setModalOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const addSheetRef = useRef<BottomSheetModal>(null);
+  const contactSheetRef = useRef<BottomSheetModal>(null);
+  const addSnapPoints = useMemo(() => ['82%', '95%'], []);
+  const contactSnapPoints = useMemo(() => ['92%'], []);
+
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [selectedRole, setSelectedRole] = useState<WorkerRole>('GODOWN_STAFF');
   const [removeTarget, setRemoveTarget] = useState<StaffMember | null>(null);
+  const [showRoleGuide, setShowRoleGuide] = useState(false);
+  const [isContactSheetOpen, setIsContactSheetOpen] = useState(false);
+  const [contactSearch, setContactSearch] = useState('');
+
+  const { contacts: phoneContacts, isLoadingContacts } =
+    usePhoneContacts(isContactSheetOpen);
+
+  const filteredContacts = useMemo(() => {
+    const q = contactSearch.trim().toLowerCase();
+    const qDigits = contactSearch.replace(/\D/g, '');
+    const maxItems = q ? 100 : 60;
+    const result: PhoneContactItem[] = [];
+    for (const c of phoneContacts) {
+      if (q) {
+        const matchName = c.name.toLowerCase().includes(q);
+        const matchPhone = qDigits.length > 0 && c.phone.includes(qDigits);
+        if (!matchName && !matchPhone) continue;
+      }
+      result.push(c);
+      if (result.length >= maxItems) break;
+    }
+    return result;
+  }, [phoneContacts, contactSearch]);
+
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        opacity={0.4}
+      />
+    ),
+    [],
+  );
+
+  const openAddSheet = () => {
+    Keyboard.dismiss();
+    addSheetRef.current?.present();
+  };
+
+  const closeAddSheet = () => {
+    Keyboard.dismiss();
+    addSheetRef.current?.dismiss();
+  };
+
+  const openContactPicker = () => {
+    Keyboard.dismiss();
+    setContactSearch('');
+    setIsContactSheetOpen(true);
+    contactSheetRef.current?.present();
+  };
+
+  const closeContactPicker = () => {
+    Keyboard.dismiss();
+    setIsContactSheetOpen(false);
+    contactSheetRef.current?.dismiss();
+  };
+
+  const handleSelectPhoneContact = (contact: PhoneContactItem) => {
+    setName(contact.name);
+    setPhone(contact.phone);
+    closeContactPicker();
+  };
 
   const {
     data: staffList = [],
@@ -102,18 +217,18 @@ export function StaffManagementScreen() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: STAFF_QUERY_KEY });
-      setModalOpen(false);
+      closeAddSheet();
       setName('');
       setPhone('');
       setSelectedRole('GODOWN_STAFF');
       popup.success(
-        'Worker Added',
-        'They can now log in using their phone number & OTP.',
+        'Staff Added',
+        'They can now log in using Employee Login with their phone & OTP.',
       );
     },
     onError: (err: any) => {
       popup.error(
-        'Could Not Add Worker',
+        'Could Not Add Staff',
         err?.response?.data?.message || 'Please check details and try again.',
       );
     },
@@ -175,9 +290,111 @@ export function StaffManagementScreen() {
       <View style={styles.infoBanner}>
         <ShieldCheck size={18} color={colors.primary} />
         <Text style={styles.infoText}>
-          Add factory, godown, or billing staff by phone number. They log in
-          with OTP and only see features allowed for their role.
+          Add staff by phone number. They sign in with OTP and only see features
+          permitted for their assigned position.
         </Text>
+      </View>
+
+      {/* Collapsible Role Permissions Guide */}
+      <View
+        style={{
+          marginHorizontal: spacing.lg,
+          marginBottom: spacing.sm,
+          backgroundColor: colors.surface,
+          borderRadius: radius.md,
+          borderWidth: 1,
+          borderColor: colors.border,
+          overflow: 'hidden',
+        }}
+      >
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={() => setShowRoleGuide((prev) => !prev)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm + 2,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Lock size={15} color={colors.primary} />
+            <Text
+              style={{
+                fontSize: fontSize.xs,
+                fontWeight: fontWeight.bold,
+                color: colors.textPrimary,
+              }}
+            >
+              Position Access Guide (Tap to {showRoleGuide ? 'hide' : 'view'})
+            </Text>
+          </View>
+          {showRoleGuide ? (
+            <ChevronUp size={16} color={colors.textMuted} />
+          ) : (
+            <ChevronDown size={16} color={colors.textMuted} />
+          )}
+        </TouchableOpacity>
+
+        {showRoleGuide ? (
+          <View
+            style={{
+              borderTopWidth: 1,
+              borderColor: colors.borderSubtle,
+              padding: spacing.md,
+              gap: spacing.md,
+            }}
+          >
+            {ROLE_OPTIONS.map((opt) => (
+              <View key={opt.key} style={{ gap: 4 }}>
+                <Text
+                  style={{
+                    fontSize: fontSize.xs,
+                    fontWeight: fontWeight.bold,
+                    color: colors.primary,
+                  }}
+                >
+                  {opt.label}
+                </Text>
+                {opt.allowed.map((a) => (
+                  <View
+                    key={a}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                  >
+                    <CheckCircle2 size={12} color={colors.success} />
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        color: colors.textPrimary,
+                        flex: 1,
+                      }}
+                    >
+                      {a}
+                    </Text>
+                  </View>
+                ))}
+                {opt.restricted.map((r) => (
+                  <View
+                    key={r}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                  >
+                    <Lock size={12} color={colors.danger} />
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        color: colors.textMuted,
+                        flex: 1,
+                      }}
+                    >
+                      No access: {r}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
 
       {isLoading ? (
@@ -217,6 +434,47 @@ export function StaffManagementScreen() {
                 </View>
               </View>
 
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
+                {ROLE_OPTIONS.map((opt) => {
+                  const active = item.role === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      disabled={active || updateMutation.isPending}
+                      onPress={() =>
+                        updateMutation.mutate({
+                          id: item.id,
+                          payload: { role: opt.key },
+                        })
+                      }
+                      style={{
+                        flex: 1,
+                        paddingVertical: 6,
+                        borderRadius: radius.sm,
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary : colors.border,
+                        backgroundColor: active
+                          ? colors.primarySoft
+                          : colors.surfaceSubtle,
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: active
+                            ? fontWeight.bold
+                            : fontWeight.semibold,
+                          color: active ? colors.primary : colors.textSecondary,
+                        }}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
               <View style={styles.cardActions}>
                 <View style={styles.activeRow}>
                   <Text style={styles.activeLabel}>
@@ -254,7 +512,7 @@ export function StaffManagementScreen() {
               <View style={styles.emptyIcon}>
                 <UserPlus size={28} color={colors.primary} />
               </View>
-              <Text style={styles.emptyTitle}>No Workers Added Yet</Text>
+              <Text style={styles.emptyTitle}>No Staff Added Yet</Text>
               <Text style={styles.emptySub}>
                 Give your godown or billing staff access to manage stock and
                 orders without exposing profits or business settings.
@@ -267,93 +525,247 @@ export function StaffManagementScreen() {
       <TouchableOpacity
         style={styles.fab}
         activeOpacity={0.85}
-        onPress={() => setModalOpen(true)}
+        onPress={openAddSheet}
       >
         <Plus size={19} color={colors.surface} />
-        <Text style={styles.fabText}>Add Worker</Text>
+        <Text style={styles.fabText}>Add Staff</Text>
       </TouchableOpacity>
 
-      <Modal
-        visible={modalOpen}
-        animationType="slide"
-        onRequestClose={() => setModalOpen(false)}
+      {/* Add Staff Bottom Sheet */}
+      <BottomSheetModal
+        ref={addSheetRef}
+        index={0}
+        snapPoints={addSnapPoints}
+        topInset={insets.top}
+        enablePanDownToClose={!addMutation.isPending}
+        enableDynamicSizing={false}
+        backdropComponent={renderBackdrop}
+        keyboardBehavior="extend"
+        keyboardBlurBehavior="restore"
+        handleIndicatorStyle={styles.sheetHandle}
+        backgroundStyle={styles.sheetBg}
       >
-        <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Add Staff / Worker</Text>
-            <TouchableOpacity onPress={() => setModalOpen(false)}>
-              <X size={20} color={colors.textPrimary} />
-            </TouchableOpacity>
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>Add Staff</Text>
+          <TouchableOpacity
+            onPress={closeAddSheet}
+            disabled={addMutation.isPending}
+            hitSlop={8}
+          >
+            <X size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
+        </View>
+
+        <BottomSheetScrollView
+          contentContainerStyle={[
+            styles.formScroll,
+            { paddingBottom: Math.max(insets.bottom, 20) + 16 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <TouchableOpacity
+            style={styles.pickContactBanner}
+            activeOpacity={0.8}
+            onPress={openContactPicker}
+          >
+            <View style={styles.pickContactIcon}>
+              <BookUser size={18} color={colors.primary} />
+            </View>
+            <View style={styles.pickContactTextWrap}>
+              <Text style={styles.pickContactTitle}>
+                Pick from Phone Contacts
+              </Text>
+              <Text style={styles.pickContactSub}>
+                Auto-fill staff name & 10-digit phone number
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          <Text style={styles.label}>Staff Name *</Text>
+          <BottomSheetTextInput
+            style={styles.input}
+            placeholder="Enter staff name"
+            placeholderTextColor={colors.textMuted}
+            value={name}
+            onChangeText={setName}
+          />
+
+          <Text style={styles.label}>10-Digit Mobile Number *</Text>
+          <BottomSheetTextInput
+            style={styles.input}
+            placeholder="Enter 10-digit mobile number"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="phone-pad"
+            maxLength={10}
+            value={phone}
+            onChangeText={(val) => setPhone(val.replace(/\D/g, '').slice(0, 10))}
+          />
+
+          <Text style={styles.label}>Select Access Role *</Text>
+          <View style={{ gap: spacing.sm }}>
+            {ROLE_OPTIONS.map((opt) => {
+              const active = selectedRole === opt.key;
+              return (
+                <TouchableOpacity
+                  key={opt.key}
+                  style={[styles.roleCard, active && styles.roleCardActive]}
+                  onPress={() => setSelectedRole(opt.key)}
+                >
+                  <Text
+                    style={[
+                      styles.roleTitle,
+                      active && { color: colors.primary },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                  <Text style={styles.roleDesc}>{opt.desc}</Text>
+                  <View style={{ marginTop: 6, gap: 3 }}>
+                    {opt.allowed.map((a) => (
+                      <View
+                        key={a}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 5,
+                        }}
+                      >
+                        <CheckCircle2 size={12} color={colors.success} />
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            color: colors.textPrimary,
+                            flex: 1,
+                          }}
+                        >
+                          {a}
+                        </Text>
+                      </View>
+                    ))}
+                    {opt.restricted.map((r) => (
+                      <View
+                        key={r}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 5,
+                        }}
+                      >
+                        <Lock size={11} color={colors.danger} />
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            color: colors.textMuted,
+                            flex: 1,
+                          }}
+                        >
+                          Locked: {r}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
-          <ScrollView
-            contentContainerStyle={styles.formScroll}
-            keyboardShouldPersistTaps="handled"
+          <TouchableOpacity
+            style={[
+              styles.submitBtn,
+              addMutation.isPending && { opacity: 0.7 },
+            ]}
+            onPress={handleAdd}
+            disabled={addMutation.isPending}
           >
-            <Text style={styles.label}>Worker Name *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. Suresh Kumar"
-              placeholderTextColor={colors.textMuted}
-              value={name}
-              onChangeText={setName}
-            />
+            <Text style={styles.submitBtnText}>
+              {addMutation.isPending ? 'Adding...' : 'Add Staff'}
+            </Text>
+          </TouchableOpacity>
+        </BottomSheetScrollView>
+      </BottomSheetModal>
 
-            <Text style={styles.label}>10-Digit Mobile Number *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. 9876543210"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="phone-pad"
-              maxLength={10}
-              value={phone}
-              onChangeText={setPhone}
-            />
+      {/* Phone Contacts Picker Bottom Sheet */}
+      <BottomSheetModal
+        ref={contactSheetRef}
+        index={0}
+        snapPoints={contactSnapPoints}
+        topInset={insets.top}
+        enablePanDownToClose
+        enableDynamicSizing={false}
+        onDismiss={() => setIsContactSheetOpen(false)}
+        backdropComponent={renderBackdrop}
+        keyboardBehavior="extend"
+        keyboardBlurBehavior="restore"
+        handleIndicatorStyle={styles.sheetHandle}
+        backgroundStyle={styles.sheetBg}
+      >
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>Select Contact</Text>
+          <TouchableOpacity onPress={closeContactPicker} hitSlop={8}>
+            <X size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
+        </View>
 
-            <Text style={styles.label}>Select Access Role *</Text>
-            <View style={{ gap: spacing.sm }}>
-              {ROLE_OPTIONS.map((opt) => {
-                const active = selectedRole === opt.key;
-                return (
-                  <TouchableOpacity
-                    key={opt.key}
-                    style={[styles.roleCard, active && styles.roleCardActive]}
-                    onPress={() => setSelectedRole(opt.key)}
-                  >
-                    <Text
-                      style={[
-                        styles.roleTitle,
-                        active && { color: colors.primary },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                    <Text style={styles.roleDesc}>{opt.desc}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.submitBtn,
-                addMutation.isPending && { opacity: 0.7 },
-              ]}
-              onPress={handleAdd}
-              disabled={addMutation.isPending}
-            >
-              <Text style={styles.submitBtnText}>
-                {addMutation.isPending ? 'Adding...' : 'Add Worker'}
-              </Text>
+        <View style={styles.contactSearchWrap}>
+          <Search size={17} color={colors.textMuted} />
+          <BottomSheetTextInput
+            style={styles.contactSearchInput}
+            placeholder="Search name or phone number..."
+            placeholderTextColor={colors.textMuted}
+            value={contactSearch}
+            onChangeText={setContactSearch}
+          />
+          {contactSearch.length > 0 ? (
+            <TouchableOpacity onPress={() => setContactSearch('')} hitSlop={8}>
+              <X size={16} color={colors.textMuted} />
             </TouchableOpacity>
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+          ) : null}
+        </View>
+
+        {isLoadingContacts && filteredContacts.length === 0 ? (
+          <View style={styles.center}>
+            <IosLoader size={24} color={colors.primary} />
+          </View>
+        ) : (
+          <BottomSheetFlatList
+            data={filteredContacts}
+            keyExtractor={(item: PhoneContactItem) => item.id}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[
+              styles.contactListContent,
+              { paddingBottom: Math.max(insets.bottom, 20) + 16 },
+            ]}
+            renderItem={({ item }: { item: PhoneContactItem }) => (
+              <TouchableOpacity
+                style={styles.contactRow}
+                activeOpacity={0.75}
+                onPress={() => handleSelectPhoneContact(item)}
+              >
+                <View style={styles.contactAvatar}>
+                  <Phone size={15} color="#059669" />
+                </View>
+                <View style={styles.contactInfo}>
+                  <Text style={styles.contactName} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text style={styles.contactPhone}>+91 {item.phone}</Text>
+                </View>
+              </TouchableOpacity>
+            )}
+            ListEmptyComponent={
+              <Text style={styles.contactEmptyText}>
+                No phone contacts found. You can enter details manually.
+              </Text>
+            }
+          />
+        )}
+      </BottomSheetModal>
 
       <IosConfirmModal
         visible={Boolean(removeTarget)}
-        title="Remove Worker?"
-        message={`${removeTarget?.name || 'This worker'} will immediately lose access and be signed out.`}
+        title="Remove Staff?"
+        message={`${removeTarget?.name || 'This staff member'} will immediately lose access and be signed out.`}
         confirmText="Remove"
         onCancel={() => setRemoveTarget(null)}
         onConfirm={() => {
@@ -574,5 +986,102 @@ const styles = StyleSheet.create({
     color: colors.surface,
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
+  },
+  sheetHandle: {
+    backgroundColor: colors.border,
+    width: 40,
+  },
+  sheetBg: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  pickContactBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    marginBottom: spacing.xs,
+  },
+  pickContactIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickContactTextWrap: {
+    flex: 1,
+  },
+  pickContactTitle: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    color: colors.primary,
+  },
+  pickContactSub: {
+    fontSize: fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: 1,
+  },
+  contactSearchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  contactSearchInput: {
+    flex: 1,
+    fontSize: fontSize.sm,
+    color: colors.textPrimary,
+  },
+  contactListContent: {
+    paddingHorizontal: spacing.lg,
+  },
+  contactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSubtle,
+  },
+  contactAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  contactInfo: {
+    flex: 1,
+  },
+  contactName: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: colors.textPrimary,
+  },
+  contactPhone: {
+    fontSize: fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  contactEmptyText: {
+    textAlign: 'center',
+    fontSize: fontSize.sm,
+    color: colors.textMuted,
+    paddingVertical: spacing.xl,
   },
 });

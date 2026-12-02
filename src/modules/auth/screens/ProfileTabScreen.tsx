@@ -70,8 +70,17 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
     });
   };
 
+  const isOwner = !user?.role || user.role === 'OWNER';
   const isOwnerOrManager =
     !user?.role || user.role === 'OWNER' || user.role === 'MANAGER';
+  const roleDisplayLabel =
+    user?.role === 'MANAGER'
+      ? 'Manager'
+      : user?.role === 'BILLING_STAFF'
+      ? 'Billing Staff'
+      : user?.role === 'GODOWN_STAFF'
+      ? 'Stock Staff'
+      : 'Owner';
 
   const handleNavigate = (
     screen:
@@ -110,6 +119,27 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
             <Text style={styles.companyName} numberOfLines={1}>
               {companyName}
             </Text>
+            <View
+              style={{
+                alignSelf: 'flex-start',
+                backgroundColor: colors.primarySoft,
+                paddingHorizontal: 8,
+                paddingVertical: 2,
+                borderRadius: radius.full,
+                marginTop: 2,
+                marginBottom: 4,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: fontWeight.bold,
+                  color: colors.primary,
+                }}
+              >
+                Position: {roleDisplayLabel}
+              </Text>
+            </View>
             <View style={styles.metaRow}>
               <Phone size={12} color={colors.textSecondary} />
               <Text style={styles.metaText}>{phone}</Text>
@@ -125,66 +155,69 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
           </View>
         </View>
 
-        {/* Settings List */}
-        <Text style={styles.sectionLabel}>ACCOUNT & SETTINGS</Text>
-        <View style={styles.menuGroup}>
-          <TouchableOpacity
-            style={styles.menuRow}
-            activeOpacity={0.75}
-            onPress={() => handleNavigate('Analytics')}
-          >
-            <View style={styles.iconBox}>
-              <BarChart3 size={19} color={colors.primary} />
-            </View>
-            <View style={styles.menuInfo}>
-              <Text style={styles.menuTitle}>Analytics & Excel</Text>
-              <Text style={styles.menuSub}>
-                Business insights & report downloads
-              </Text>
-            </View>
-            <ChevronRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
+        {/* Settings List — Strictly role-gated */}
+        {isOwnerOrManager ? (
+          <>
+            <Text style={styles.sectionLabel}>ACCOUNT & SETTINGS</Text>
+            <View style={styles.menuGroup}>
+              <TouchableOpacity
+                style={styles.menuRow}
+                activeOpacity={0.75}
+                onPress={() => handleNavigate('Analytics')}
+              >
+                <View style={styles.iconBox}>
+                  <BarChart3 size={19} color={colors.primary} />
+                </View>
+                <View style={styles.menuInfo}>
+                  <Text style={styles.menuTitle}>Analytics & Excel</Text>
+                  <Text style={styles.menuSub}>
+                    Business insights & report downloads
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </TouchableOpacity>
 
-          <View style={styles.divider} />
+              <View style={styles.divider} />
 
-          <TouchableOpacity
-            style={styles.menuRow}
-            activeOpacity={0.75}
-            onPress={() => handleNavigate('Finance')}
-          >
-            <View style={styles.iconBox}>
-              <Wallet size={19} color={colors.primary} />
-            </View>
-            <View style={styles.menuInfo}>
-              <Text style={styles.menuTitle}>Finance</Text>
-              <Text style={styles.menuSub}>
-                Pending payments & financial overview
-              </Text>
-            </View>
-            <ChevronRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.menuRow}
+                activeOpacity={0.75}
+                onPress={() => handleNavigate('Finance')}
+              >
+                <View style={styles.iconBox}>
+                  <Wallet size={19} color={colors.primary} />
+                </View>
+                <View style={styles.menuInfo}>
+                  <Text style={styles.menuTitle}>Finance</Text>
+                  <Text style={styles.menuSub}>
+                    Pending payments & financial overview
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </TouchableOpacity>
 
-          <View style={styles.divider} />
+              {isOwner ? (
+                <>
+                  <View style={styles.divider} />
+                  <TouchableOpacity
+                    style={styles.menuRow}
+                    activeOpacity={0.75}
+                    onPress={() => handleNavigate('EditProfile')}
+                  >
+                    <View style={styles.iconBox}>
+                      <User size={19} color={colors.primary} />
+                    </View>
+                    <View style={styles.menuInfo}>
+                      <Text style={styles.menuTitle}>Edit Profile</Text>
+                      <Text style={styles.menuSub}>
+                        Company logo, name & email address
+                      </Text>
+                    </View>
+                    <ChevronRight size={18} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </>
+              ) : null}
 
-          <TouchableOpacity
-            style={styles.menuRow}
-            activeOpacity={0.75}
-            onPress={() => handleNavigate('EditProfile')}
-          >
-            <View style={styles.iconBox}>
-              <User size={19} color={colors.primary} />
-            </View>
-            <View style={styles.menuInfo}>
-              <Text style={styles.menuTitle}>Edit Profile</Text>
-              <Text style={styles.menuSub}>
-                Company logo, name & email address
-              </Text>
-            </View>
-            <ChevronRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-
-          {isOwnerOrManager ? (
-            <>
               <View style={styles.divider} />
               <TouchableOpacity
                 style={styles.menuRow}
@@ -195,54 +228,57 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
                   <Users size={19} color={colors.primary} />
                 </View>
                 <View style={styles.menuInfo}>
-                  <Text style={styles.menuTitle}>Staff & Worker Access</Text>
+                  <Text style={styles.menuTitle}>Staff Access</Text>
                   <Text style={styles.menuSub}>
                     Add managers, billing & godown staff by phone
                   </Text>
                 </View>
                 <ChevronRight size={18} color={colors.textMuted} />
               </TouchableOpacity>
-            </>
-          ) : null}
 
-          <View style={styles.divider} />
+              {isOwner ? (
+                <>
+                  <View style={styles.divider} />
+                  <TouchableOpacity
+                    style={styles.menuRow}
+                    activeOpacity={0.75}
+                    onPress={() => handleNavigate('BusinessHub')}
+                  >
+                    <View style={styles.iconBox}>
+                      <Building2 size={19} color={colors.primary} />
+                    </View>
+                    <View style={styles.menuInfo}>
+                      <Text style={styles.menuTitle}>Business & Billing</Text>
+                      <Text style={styles.menuSub}>
+                        Info, bank, stamp, QR & sample PDF
+                      </Text>
+                    </View>
+                    <ChevronRight size={18} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </>
+              ) : null}
 
-          <TouchableOpacity
-            style={styles.menuRow}
-            activeOpacity={0.75}
-            onPress={() => handleNavigate('BusinessHub')}
-          >
-            <View style={styles.iconBox}>
-              <Building2 size={19} color={colors.primary} />
-            </View>
-            <View style={styles.menuInfo}>
-              <Text style={styles.menuTitle}>Business & Billing</Text>
-              <Text style={styles.menuSub}>
-                Info, bank, stamp, QR & sample PDF
-              </Text>
-            </View>
-            <ChevronRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
+              <View style={styles.divider} />
 
-          <View style={styles.divider} />
-
-          <TouchableOpacity
-            style={styles.menuRow}
-            activeOpacity={0.75}
-            onPress={() => handleNavigate('Reminders')}
-          >
-            <View style={styles.iconBox}>
-              <BellRing size={19} color={colors.primary} />
+              <TouchableOpacity
+                style={styles.menuRow}
+                activeOpacity={0.75}
+                onPress={() => handleNavigate('Reminders')}
+              >
+                <View style={styles.iconBox}>
+                  <BellRing size={19} color={colors.primary} />
+                </View>
+                <View style={styles.menuInfo}>
+                  <Text style={styles.menuTitle}>Reminders</Text>
+                  <Text style={styles.menuSub}>
+                    Payment & low stock alerts
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </TouchableOpacity>
             </View>
-            <View style={styles.menuInfo}>
-              <Text style={styles.menuTitle}>Reminders</Text>
-              <Text style={styles.menuSub}>
-                Payment & low stock alerts
-              </Text>
-            </View>
-            <ChevronRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-        </View>
+          </>
+        ) : null}
 
         {/* Logout */}
         <View style={styles.logoutGroup}>

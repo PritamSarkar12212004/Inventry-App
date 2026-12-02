@@ -79,6 +79,10 @@ function StockTopTabs() {
 }
 
 function SalesTopTabs() {
+  const { data: me } = useMe();
+  const canViewSuppliers =
+    !me?.role || me.role === 'OWNER' || me.role === 'MANAGER';
+
   return (
     <SalesTopTab.Navigator
       screenOptions={{
@@ -96,11 +100,13 @@ function SalesTopTabs() {
         options={{ title: 'Customers' }}
         component={CustomersScreen}
       />
-      <SalesTopTab.Screen
-        name="Suppliers"
-        options={{ title: 'Suppliers' }}
-        component={SuppliersPurchasesScreen}
-      />
+      {canViewSuppliers ? (
+        <SalesTopTab.Screen
+          name="Suppliers"
+          options={{ title: 'Suppliers' }}
+          component={SuppliersPurchasesScreen}
+        />
+      ) : null}
     </SalesTopTab.Navigator>
   );
 }
@@ -163,6 +169,7 @@ export function MainTabs() {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 10);
   const { data: me } = useMe();
+  const canViewSales = !me?.role || me.role !== 'GODOWN_STAFF';
   const canViewExpenses =
     !me?.role || me.role === 'OWNER' || me.role === 'MANAGER';
 
@@ -211,14 +218,16 @@ export function MainTabs() {
           tabBarIcon: renderStockIcon,
         }}
       />
-      <BottomTab.Screen
-        name="SalesTab"
-        component={SalesTopTabs}
-        options={{
-          title: 'Sales',
-          tabBarIcon: renderSalesIcon,
-        }}
-      />
+      {canViewSales ? (
+        <BottomTab.Screen
+          name="SalesTab"
+          component={SalesTopTabs}
+          options={{
+            title: 'Sales',
+            tabBarIcon: renderSalesIcon,
+          }}
+        />
+      ) : null}
       {canViewExpenses ? (
         <BottomTab.Screen
           name="ReceiveTab"

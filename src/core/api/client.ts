@@ -7,9 +7,9 @@ import { authStore } from '../store/authStore';
 // If emulator loses adb reverse, we automatically fall back to 10.0.2.2:3000.
 
 export const API_ORIGIN = __DEV__
-  ? 'http://localhost:3001'
+  ? 'http://localhost:3000'
   : 'https://inventry.wishboxpaperdecorcompany.com';
-const EMULATOR_FALLBACK_ORIGIN = 'http://10.0.2.2:3001';
+const EMULATOR_FALLBACK_ORIGIN = 'http://10.0.2.2:3000';
 
 let activeOrigin = API_ORIGIN;
 

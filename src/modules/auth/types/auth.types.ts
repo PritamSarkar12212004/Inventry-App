@@ -6,6 +6,7 @@ export type ApiResponse<T> = {
 
 export type SendOtpPayload = {
   phone: string;
+  loginAs?: 'OWNER' | 'STAFF';
 };
 
 export type VerifyOtpPayload = {

@@ -655,7 +655,7 @@ export function ProfileScreen() {
                       label="Company / Business Name *"
                       value={companyName}
                       onChangeText={setCompanyName}
-                      placeholder="e.g. WishBox Paper Decor"
+                      placeholder="Enter company name"
                       leftIcon={
                         <Building2 size={18} color={colors.textMuted} />
                       }
@@ -665,7 +665,7 @@ export function ProfileScreen() {
                       label="Owner / Proprietor Name *"
                       value={proprietorName}
                       onChangeText={setProprietorName}
-                      placeholder="e.g. Rahul Sharma"
+                      placeholder="Enter proprietor name"
                       leftIcon={<User size={18} color={colors.textMuted} />}
                     />
 
@@ -673,7 +673,7 @@ export function ProfileScreen() {
                       label="Business Email *"
                       value={email}
                       onChangeText={setEmail}
-                      placeholder="billing@yourcompany.com"
+                      placeholder="Enter business email"
                       keyboardType="email-address"
                       autoCapitalize="none"
                       leftIcon={<Mail size={18} color={colors.textMuted} />}
@@ -702,7 +702,7 @@ export function ProfileScreen() {
                       label="Full Business Address *"
                       value={address}
                       onChangeText={setAddress}
-                      placeholder="Shop / Plot No, Street, City, Pincode"
+                      placeholder="Enter business address"
                       multiline
                       leftIcon={<MapPin size={18} color={colors.textMuted} />}
                     />
@@ -713,7 +713,7 @@ export function ProfileScreen() {
                           label="State *"
                           value={stateName}
                           onChangeText={setStateName}
-                          placeholder="Maharashtra"
+                          placeholder="Enter state"
                         />
                       </View>
                       <View style={styles.flex1}>
@@ -721,7 +721,7 @@ export function ProfileScreen() {
                           label="Code"
                           value={stateCode}
                           onChangeText={setStateCode}
-                          placeholder="27"
+                          placeholder="Enter code"
                           keyboardType="number-pad"
                           maxLength={2}
                         />
@@ -758,7 +758,7 @@ export function ProfileScreen() {
                         label="GSTIN *"
                         value={gstin}
                         onChangeText={handleGstinChange}
-                        placeholder="27ABCDE1234F1Z5"
+                        placeholder="Enter 15-digit GSTIN"
                         autoCapitalize="characters"
                         maxLength={15}
                         leftIcon={
@@ -771,7 +771,7 @@ export function ProfileScreen() {
                         onChangeText={v =>
                           setPan(v.toUpperCase().slice(0, 10))
                         }
-                        placeholder="ABCDE1234F"
+                        placeholder="Enter 10-character PAN"
                         autoCapitalize="characters"
                         maxLength={10}
                       />
@@ -936,7 +936,7 @@ export function ProfileScreen() {
                         label="GST UPI ID"
                         value={upiId}
                         onChangeText={setUpiId}
-                        placeholder="gstbusiness@upi"
+                        placeholder="Enter GST UPI ID"
                         autoCapitalize="none"
                         leftIcon={<AtSign size={18} color={colors.textMuted} />}
                       />
@@ -1007,7 +1007,7 @@ export function ProfileScreen() {
                         label="Non-GST UPI ID"
                         value={nonGstUpiId}
                         onChangeText={setNonGstUpiId}
-                        placeholder="personal@upi"
+                        placeholder="Enter Non-GST UPI ID"
                         autoCapitalize="none"
                         leftIcon={<AtSign size={18} color={colors.textMuted} />}
                       />
@@ -1078,7 +1078,7 @@ export function ProfileScreen() {
                         label="Bank Name *"
                         value={bankName}
                         onChangeText={setBankName}
-                        placeholder="e.g. HDFC Bank"
+                        placeholder="Enter bank name"
                         leftIcon={
                           <Landmark size={18} color={colors.textMuted} />
                         }
@@ -1114,7 +1114,7 @@ export function ProfileScreen() {
                         label="Account Number *"
                         value={accountNumber}
                         onChangeText={setAccountNumber}
-                        placeholder="e.g. 50200012345678"
+                        placeholder="Enter account number"
                         keyboardType="number-pad"
                         leftIcon={
                           <CreditCard size={18} color={colors.textMuted} />
@@ -1124,7 +1124,7 @@ export function ProfileScreen() {
                         label="IFSC Code *"
                         value={ifscCode}
                         onChangeText={v => setIfscCode(v.toUpperCase())}
-                        placeholder="HDFC0001234"
+                        placeholder="Enter IFSC code"
                         autoCapitalize="characters"
                         maxLength={11}
                         leftIcon={

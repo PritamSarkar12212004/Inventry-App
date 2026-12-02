@@ -22,6 +22,8 @@ export function MainHeader({ onPressNotification }: MainHeaderProps) {
   const { data: business, isLoading: isLoadingBusiness } = useBusinessSettings();
   const { data: user, isLoading: isLoadingMe } = useMe();
   const { selectedCount } = useStockSelectionStore();
+  const isOwnerOrManager =
+    !user?.role || user.role === 'OWNER' || user.role === 'MANAGER';
 
   const handlePressNotification = () => {
     if (onPressNotification) {
@@ -89,7 +91,7 @@ export function MainHeader({ onPressNotification }: MainHeaderProps) {
             <Share2 size={17} color={colors.primary} />
             <Text style={styles.shareCountText}>{selectedCount}</Text>
           </TouchableOpacity>
-        ) : (
+        ) : isOwnerOrManager ? (
           <TouchableOpacity
             style={styles.iconBtn}
             onPress={handlePressNotification}
@@ -97,7 +99,7 @@ export function MainHeader({ onPressNotification }: MainHeaderProps) {
           >
             <Bell size={19} color={colors.textPrimary} />
           </TouchableOpacity>
-        )}
+        ) : null}
       </View>
     </SafeAreaView>
   );

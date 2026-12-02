@@ -55,7 +55,7 @@ export function BusinessHubScreen() {
     },
     {
       key: 'staff',
-      title: 'Staff & Worker Access',
+      title: 'Staff Access',
       subtitle: 'Add managers, billing & godown staff by phone',
       icon: Users,
       onPress: () => navigation.navigate('StaffManagement'),

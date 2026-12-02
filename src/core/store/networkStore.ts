@@ -69,8 +69,8 @@ async function checkReachability(): Promise<boolean> {
 
   if (Platform.OS === 'android' && API_ORIGIN.includes('localhost')) {
     const fallback = origin.includes('10.0.2.2')
-      ? 'http://localhost:3001'
-      : 'http://10.0.2.2:3001';
+      ? 'http://localhost:3000'
+      : 'http://10.0.2.2:3000';
     return pingUrl(`${fallback}/health`, 3000);
   }
   return false;

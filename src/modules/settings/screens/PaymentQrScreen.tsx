@@ -304,7 +304,7 @@ export function PaymentQrScreen() {
               <TextInput
                 style={styles.input}
                 placeholder={
-                  isGst ? 'e.g. business@okicici' : 'e.g. personal@okaxis'
+                  isGst ? 'Enter GST UPI ID' : 'Enter Non-GST UPI ID'
                 }
                 placeholderTextColor={colors.textMuted}
                 autoCapitalize="none"

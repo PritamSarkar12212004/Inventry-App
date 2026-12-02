@@ -1207,9 +1207,7 @@ export function ExpensesScreen({
             <BottomSheetTextInput
               style={[styles.input, isDetailMode && styles.inputLocked]}
               placeholder={
-                isManpower
-                  ? 'e.g. Ramesh Kumar'
-                  : 'e.g. Shop rent / Electricity bill'
+                isManpower ? 'Enter worker name' : 'Enter expense title'
               }
               placeholderTextColor={colors.textMuted}
               value={title}
@@ -1232,10 +1230,8 @@ export function ExpensesScreen({
                   style={styles.input}
                   placeholder={
                     workType === 'SALARY'
-                      ? 'e.g. Supervisor, Driver'
-                      : workType === 'CONTRACT'
-                        ? 'e.g. Box Packing, Stitching'
-                        : 'e.g. Loading, Helper'
+                      ? 'Enter role or designation'
+                      : 'Enter work or task'
                   }
                   placeholderTextColor={colors.textMuted}
                   value={workItem}
@@ -1253,7 +1249,9 @@ export function ExpensesScreen({
                     </Text>
                     <BottomSheetTextInput
                       style={styles.input}
-                      placeholder={workType === 'DAILY_WAGE' ? 'e.g. 15' : 'e.g. 500'}
+                      placeholder={
+                        workType === 'DAILY_WAGE' ? 'Enter days' : 'Enter quantity'
+                      }
                       placeholderTextColor={colors.textMuted}
                       keyboardType="decimal-pad"
                       value={unitsText}
@@ -1269,7 +1267,7 @@ export function ExpensesScreen({
                     </Text>
                     <BottomSheetTextInput
                       style={styles.input}
-                      placeholder={workType === 'DAILY_WAGE' ? 'e.g. 500' : 'e.g. 12'}
+                      placeholder="Enter rate"
                       placeholderTextColor={colors.textMuted}
                       keyboardType="decimal-pad"
                       value={rateText}

@@ -259,7 +259,7 @@ export function SalesOrderFormScreen({ navigation }: Props) {
           <Text style={styles.label}>Phone / WhatsApp Number</Text>
           <TextInput
             style={styles.input}
-            placeholder="e.g. 9876543210"
+            placeholder="Enter phone number"
             placeholderTextColor={colors.textMuted}
             keyboardType="phone-pad"
             value={customerPhone}
@@ -272,7 +272,7 @@ export function SalesOrderFormScreen({ navigation }: Props) {
           <Text style={styles.label}>Address (Optional)</Text>
           <TextInput
             style={styles.input}
-            placeholder="Shop / City address"
+            placeholder="Enter address"
             placeholderTextColor={colors.textMuted}
             value={billingAddress}
             onChangeText={setBillingAddress}
@@ -333,7 +333,7 @@ export function SalesOrderFormScreen({ navigation }: Props) {
                     <TextInput
                       style={styles.input}
                       keyboardType="decimal-pad"
-                      placeholder="1"
+                      placeholder="Qty"
                       placeholderTextColor={colors.textMuted}
                       value={line.qtyText}
                       onChangeText={(v) =>

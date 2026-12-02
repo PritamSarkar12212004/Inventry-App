@@ -42,6 +42,7 @@ import {
   type SelectedMonth,
 } from '../../financial/components';
 import { useFinancialOverview } from '../../financial/hooks';
+import { useMe } from '../../auth';
 import { SalesOverviewBanner } from '../components';
 import { useInfiniteSalesOrders } from '../hooks';
 import { SalesOrderListSkeleton } from '../skeletons';
@@ -129,11 +130,19 @@ export function SalesOrdersScreen() {
     });
   };
 
+  const { data: me } = useMe();
+  const isOwnerOrManager =
+    !me?.role || me.role === 'OWNER' || me.role === 'MANAGER';
+
   const {
     data: overviewData,
     isLoading: overviewLoading,
     refetch: refetchOverview,
-  } = useFinancialOverview(monthRange?.startDate, monthRange?.endDate);
+  } = useFinancialOverview(
+    monthRange?.startDate,
+    monthRange?.endDate,
+    isOwnerOrManager,
+  );
 
   const {
     data,
@@ -384,7 +393,7 @@ export function SalesOrdersScreen() {
             />
           }
           ListHeaderComponent={
-            !debouncedSearch ? (
+            isOwnerOrManager && !debouncedSearch ? (
               <SalesOverviewBanner
                 overview={overviewData}
                 isLoading={overviewLoading}

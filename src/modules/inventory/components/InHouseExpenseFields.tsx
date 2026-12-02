@@ -109,7 +109,7 @@ export function InHouseExpenseFields({
             <View style={styles.fieldRow}>
               <TextInput
                 style={[styles.keyInput, keyError ? styles.inputError : null]}
-                placeholder="e.g. Punching"
+                placeholder="Enter expense title"
                 placeholderTextColor={colors.textMuted}
                 value={row.key}
                 editable={!disabled}

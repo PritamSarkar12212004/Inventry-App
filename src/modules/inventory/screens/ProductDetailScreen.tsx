@@ -64,6 +64,7 @@ import {
   getMonthRange,
 } from '../../financial/components/MonthYearPickerModal';
 import { useProductExpenses } from '../../financial/hooks';
+import { useMe } from '../../auth';
 import { useInfiniteSalesOrders } from '../../orders/hooks';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
@@ -143,10 +144,15 @@ export function ProductDetailScreen({ route, navigation }: Props) {
     dateRange?.startDate,
     dateRange?.endDate,
   );
+  const { data: me } = useMe();
+  const isOwnerOrManager =
+    !me?.role || me.role === 'OWNER' || me.role === 'MANAGER';
+  const canViewSales = !me?.role || me.role !== 'GODOWN_STAFF';
   const { data: productExpenses = [] } = useProductExpenses(
     productId,
     dateRange?.startDate,
     dateRange?.endDate,
+    isOwnerOrManager,
   );
   const {
     data: salesPages,
@@ -162,6 +168,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
     undefined,
     dateRange?.startDate,
     dateRange?.endDate,
+    canViewSales,
   );
 
   const entries = useMemo(
