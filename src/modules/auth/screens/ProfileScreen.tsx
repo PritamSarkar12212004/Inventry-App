@@ -49,7 +49,7 @@ import {
   safeLaunchImageLibrary,
 } from '../../../core/util/safeImagePicker';
 import type { AxiosError } from 'axios';
-import { API_ORIGIN } from '../../../core/api';
+import { getApiOrigin } from '../../../core/api';
 import { IosLoader } from '../../../core/components/IosLoader';
 import { authStore, useAuthStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
@@ -123,7 +123,7 @@ function resolveMediaUrl(raw?: string | null): string | null {
   ) {
     return raw;
   }
-  return `${API_ORIGIN}${raw}`;
+  return `${getApiOrigin()}${raw}`;
 }
 
 export function ProfileScreen() {

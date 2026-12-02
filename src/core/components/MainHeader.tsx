@@ -45,7 +45,7 @@ export function MainHeader({ onPressNotification }: MainHeaderProps) {
 
   const origin = getApiOrigin();
   const companyName =
-    business?.businessName || user?.name || 'WishBox Inventory';
+    business?.businessName || user?.name || 'BillKarta';
   const logoUrl = business?.logoUrl
     ? business.logoUrl.startsWith('http')
       ? business.logoUrl

@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">inventory</string>
+    <string name="app_name">BillKarta</string>
     <string moduleConfig="true" name="CodePushDeploymentKey">pwy3qyIw_3auxl_Lvwao781gohKXNkxaF_8DVg</string>
 </resources>

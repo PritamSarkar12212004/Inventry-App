@@ -56,6 +56,7 @@ import type {
   UpdateStaffPayload,
   UserRole,
 } from '../types';
+import { useMe } from '../hooks';
 
 type WorkerRole = Exclude<UserRole, 'OWNER'>;
 
@@ -119,6 +120,15 @@ const roleLabel = (role: string) =>
 export function StaffManagementScreen() {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
+  const { data: me } = useMe();
+  const isOwner = !me?.role || me.role === 'OWNER';
+  const assignableRoles = useMemo(
+    () =>
+      isOwner
+        ? ROLE_OPTIONS
+        : ROLE_OPTIONS.filter((opt) => opt.key !== 'MANAGER'),
+    [isOwner],
+  );
   const addSheetRef = useRef<BottomSheetModal>(null);
   const contactSheetRef = useRef<BottomSheetModal>(null);
   const addSnapPoints = useMemo(() => ['82%', '95%'], []);
@@ -434,77 +444,81 @@ export function StaffManagementScreen() {
                 </View>
               </View>
 
-              <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-                {ROLE_OPTIONS.map((opt) => {
-                  const active = item.role === opt.key;
-                  return (
-                    <TouchableOpacity
-                      key={opt.key}
-                      disabled={active || updateMutation.isPending}
-                      onPress={() =>
-                        updateMutation.mutate({
-                          id: item.id,
-                          payload: { role: opt.key },
-                        })
-                      }
-                      style={{
-                        flex: 1,
-                        paddingVertical: 6,
-                        borderRadius: radius.sm,
-                        borderWidth: 1,
-                        borderColor: active ? colors.primary : colors.border,
-                        backgroundColor: active
-                          ? colors.primarySoft
-                          : colors.surfaceSubtle,
-                        alignItems: 'center',
-                      }}
-                    >
-                      <Text
+              {isOwner || item.role !== 'MANAGER' ? (
+                <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
+                  {assignableRoles.map((opt) => {
+                    const active = item.role === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        disabled={active || updateMutation.isPending}
+                        onPress={() =>
+                          updateMutation.mutate({
+                            id: item.id,
+                            payload: { role: opt.key },
+                          })
+                        }
                         style={{
-                          fontSize: 11,
-                          fontWeight: active
-                            ? fontWeight.bold
-                            : fontWeight.semibold,
-                          color: active ? colors.primary : colors.textSecondary,
+                          flex: 1,
+                          paddingVertical: 6,
+                          borderRadius: radius.sm,
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active
+                            ? colors.primarySoft
+                            : colors.surfaceSubtle,
+                          alignItems: 'center',
                         }}
                       >
-                        {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <View style={styles.cardActions}>
-                <View style={styles.activeRow}>
-                  <Text style={styles.activeLabel}>
-                    {item.isActive ? 'Active Access' : 'Access Paused'}
-                  </Text>
-                  <Switch
-                    value={item.isActive}
-                    disabled={updateMutation.isPending}
-                    onValueChange={(val) =>
-                      updateMutation.mutate({
-                        id: item.id,
-                        payload: { isActive: val },
-                      })
-                    }
-                    trackColor={{
-                      false: colors.border,
-                      true: colors.primarySoft,
-                    }}
-                    thumbColor={item.isActive ? colors.primary : colors.textMuted}
-                  />
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: active
+                              ? fontWeight.bold
+                              : fontWeight.semibold,
+                            color: active ? colors.primary : colors.textSecondary,
+                          }}
+                        >
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
+              ) : null}
 
-                <TouchableOpacity
-                  style={styles.removeBtn}
-                  onPress={() => setRemoveTarget(item)}
-                >
-                  <Trash2 size={15} color={colors.danger} />
-                  <Text style={styles.removeText}>Remove</Text>
-                </TouchableOpacity>
-              </View>
+              {isOwner || item.role !== 'MANAGER' ? (
+                <View style={styles.cardActions}>
+                  <View style={styles.activeRow}>
+                    <Text style={styles.activeLabel}>
+                      {item.isActive ? 'Active Access' : 'Access Paused'}
+                    </Text>
+                    <Switch
+                      value={item.isActive}
+                      disabled={updateMutation.isPending}
+                      onValueChange={(val) =>
+                        updateMutation.mutate({
+                          id: item.id,
+                          payload: { isActive: val },
+                        })
+                      }
+                      trackColor={{
+                        false: colors.border,
+                        true: colors.primarySoft,
+                      }}
+                      thumbColor={item.isActive ? colors.primary : colors.textMuted}
+                    />
+                  </View>
+
+                  <TouchableOpacity
+                    style={styles.removeBtn}
+                    onPress={() => setRemoveTarget(item)}
+                  >
+                    <Trash2 size={15} color={colors.danger} />
+                    <Text style={styles.removeText}>Remove</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
             </View>
           )}
           ListEmptyComponent={
@@ -604,7 +618,7 @@ export function StaffManagementScreen() {
 
           <Text style={styles.label}>Select Access Role *</Text>
           <View style={{ gap: spacing.sm }}>
-            {ROLE_OPTIONS.map((opt) => {
+            {assignableRoles.map((opt) => {
               const active = selectedRole === opt.key;
               return (
                 <TouchableOpacity

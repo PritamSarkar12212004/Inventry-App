@@ -148,6 +148,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   const isOwnerOrManager =
     !me?.role || me.role === 'OWNER' || me.role === 'MANAGER';
   const canViewSales = !me?.role || me.role !== 'GODOWN_STAFF';
+  const canManageStock = !me?.role || me.role !== 'BILLING_STAFF';
   const { data: productExpenses = [] } = useProductExpenses(
     productId,
     dateRange?.startDate,
@@ -250,17 +251,19 @@ export function ProductDetailScreen({ route, navigation }: Props) {
           <ChevronDown size={13} color={colors.primary} />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.headerEditBtn}
-          onPress={() => navigation.navigate('ProductForm', { productId })}
-          activeOpacity={0.75}
-        >
-          <Pencil size={13} color={colors.primary} />
-          <Text style={styles.headerEditText}>Edit</Text>
-        </TouchableOpacity>
+        {canManageStock ? (
+          <TouchableOpacity
+            style={styles.headerEditBtn}
+            onPress={() => navigation.navigate('ProductForm', { productId })}
+            activeOpacity={0.75}
+          >
+            <Pencil size={13} color={colors.primary} />
+            <Text style={styles.headerEditText}>Edit</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
     ),
-    [navigation, periodLabel, productId],
+    [canManageStock, navigation, periodLabel, productId],
   );
 
   useLayoutEffect(() => {
@@ -1504,33 +1507,35 @@ export function ProductDetailScreen({ route, navigation }: Props) {
         )}
       </ScrollView>
 
-      {/* Bottom Sticky Action Footer */}
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[commonStyles.primaryButton, styles.addBtn]}
-          onPress={() =>
-            navigation.navigate('StockEntryForm', {
-              productId: product.id,
-              productName: product.name,
-              currentStock: product.currentStock,
-              unit,
-            })
-          }
-          activeOpacity={0.85}
-        >
-          <Plus size={18} color={colors.textInverse} />
-          <Text style={commonStyles.primaryButtonText}>Add Stock</Text>
-        </TouchableOpacity>
+      {/* Bottom Sticky Action Footer — Hidden for view-only Billing Staff */}
+      {canManageStock ? (
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={[commonStyles.primaryButton, styles.addBtn]}
+            onPress={() =>
+              navigation.navigate('StockEntryForm', {
+                productId: product.id,
+                productName: product.name,
+                currentStock: product.currentStock,
+                unit,
+              })
+            }
+            activeOpacity={0.85}
+          >
+            <Plus size={18} color={colors.textInverse} />
+            <Text style={commonStyles.primaryButtonText}>Add Stock</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.damageBtn}
-          onPress={() => setDamageModalOpen(true)}
-          activeOpacity={0.85}
-        >
-          <ShieldAlert size={17} color={colors.danger} />
-          <Text style={styles.damageBtnText}>Damage</Text>
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity
+            style={styles.damageBtn}
+            onPress={() => setDamageModalOpen(true)}
+            activeOpacity={0.85}
+          >
+            <ShieldAlert size={17} color={colors.danger} />
+            <Text style={styles.damageBtnText}>Damage</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       <DamageProductModal
         visible={damageModalOpen}

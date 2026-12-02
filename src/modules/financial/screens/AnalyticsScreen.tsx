@@ -245,8 +245,8 @@ export function AnalyticsScreen() {
         const safePeriod = periodLabel.replace(/\s+/g, '_');
         const fileName =
           type === 'ALL'
-            ? `WishBox_Complete_Report_${safePeriod}`
-            : `WishBox_${type}_Report_${safePeriod}`;
+            ? `BillKarta_Complete_Report_${safePeriod}`
+            : `BillKarta_${type}_Report_${safePeriod}`;
         const shareTitle =
           type === 'ALL'
             ? `Complete Business Report (${periodLabel})`

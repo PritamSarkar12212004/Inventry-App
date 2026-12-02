@@ -206,10 +206,10 @@ export function CodePushUpdater() {
             </Text>
             <Text style={styles.subtitle}>
               {isReady
-                ? 'New improvements and bug fixes have been downloaded. Restart Inventory App now to start using the latest version.'
+                ? 'New improvements and bug fixes have been downloaded. Restart BillKarta now to start using the latest version.'
                 : isInstalling
                   ? 'Almost done! Applying the latest update package to your app.'
-                  : 'A new update is available for Inventory App. Please wait while we download the latest version.'}
+                  : 'A new update is available for BillKarta. Please wait while we download the latest version.'}
             </Text>
           </View>
 

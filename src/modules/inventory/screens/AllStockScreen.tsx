@@ -17,7 +17,7 @@ import {
   Search,
   X,
 } from 'lucide-react-native';
-import { API_ORIGIN } from '../../../core/api';
+import { getApiOrigin } from '../../../core/api';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { IosLoader } from '../../../core/components/IosLoader';
 import { useDebounce } from '../../../core/hooks/useDebounce';
@@ -48,7 +48,7 @@ function getFirstImageUri(images: ProductImageItem[]): string | null {
     images.find((img) => typeof img !== 'string' && img.isPrimary) ?? images[0];
   const rawUrl = typeof primary === 'string' ? primary : primary?.url;
   if (!rawUrl) return null;
-  return rawUrl.startsWith('http') ? rawUrl : `${API_ORIGIN}${rawUrl}`;
+  return rawUrl.startsWith('http') ? rawUrl : `${getApiOrigin()}${rawUrl}`;
 }
 
 export function AllStockScreen() {

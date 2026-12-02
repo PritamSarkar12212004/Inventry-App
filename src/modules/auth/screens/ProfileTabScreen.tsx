@@ -22,7 +22,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react-native';
-import { API_ORIGIN } from '../../../core/api';
+import { getApiOrigin } from '../../../core/api';
 import { IosConfirmModal } from '../../../core/components/IosConfirmModal';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { authStore } from '../../../core/store/authStore';
@@ -52,13 +52,13 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
   }
 
   const companyName =
-    business?.businessName || user?.name || 'WishBox Inventory';
+    business?.businessName || user?.name || 'BillKarta';
   const email = business?.email || user?.email || '';
   const phone = user?.phone ? `+91 ${user.phone}` : '—';
   const logoUrl = business?.logoUrl
     ? business.logoUrl.startsWith('http')
       ? business.logoUrl
-      : `${API_ORIGIN}${business.logoUrl}`
+      : `${getApiOrigin()}${business.logoUrl}`
     : null;
 
   const handleConfirmLogout = () => {
@@ -300,7 +300,7 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.versionFooter}>Inventory App • v1.0.1</Text>
+        <Text style={styles.versionFooter}>BillKarta by Suyukt • v1.0.1</Text>
       </ScrollView>
 
       <IosConfirmModal

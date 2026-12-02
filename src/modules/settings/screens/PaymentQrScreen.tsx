@@ -132,7 +132,7 @@ export function PaymentQrScreen() {
     if (!trimmed && qr) {
       popup.error(
         `${label} UPI ID Required`,
-        `Please enter a UPI ID for ${label} (e.g. wishbox@okicici).`,
+        `Please enter a UPI ID for ${label} (e.g. billkarta@okicici).`,
       );
       return false;
     }

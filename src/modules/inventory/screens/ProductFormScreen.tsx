@@ -9,7 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { API_ORIGIN } from '../../../core/api';
+import { getApiOrigin } from '../../../core/api';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { IosConfirmModal } from '../../../core/components/IosConfirmModal';
 import { IosSlideToDelete } from '../../../core/components/IosSlideToDelete';
@@ -64,7 +64,7 @@ export function ProductFormScreen({ route, navigation }: Props) {
           if (!rawUrl) return null;
           const fullUri = rawUrl.startsWith('http')
             ? rawUrl
-            : `${API_ORIGIN}${rawUrl}`;
+            : `${getApiOrigin()}${rawUrl}`;
           return { id, uri: fullUri };
         })
         .filter((item): item is ExistingImageEntry => Boolean(item));

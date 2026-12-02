@@ -38,6 +38,10 @@ export function useRealtimeSync(isAuthenticated: boolean) {
       socket.on('orders:updated', invalidateBusinessData);
       socket.on('sales:updated', invalidateBusinessData);
       socket.on('financial:updated', invalidateBusinessData);
+      socket.on('invoice:created', invalidateBusinessData);
+      socket.on('invoice:confirmed', invalidateBusinessData);
+      socket.on('invoice:cancelled', invalidateBusinessData);
+      socket.on('payment:recorded', invalidateBusinessData);
       socket.on('auth:role_updated', () => {
         queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
         invalidateBusinessData();

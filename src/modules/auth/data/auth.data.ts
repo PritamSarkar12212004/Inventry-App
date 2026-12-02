@@ -1,5 +1,5 @@
 export const AUTH_COPY = {
-  brandName: 'WishBox Inventory',
+  brandName: 'BillKarta',
   footerNote: 'Authorized Inventory Staff Only',
   admin: {
     heroTitle: 'Welcome Back',
