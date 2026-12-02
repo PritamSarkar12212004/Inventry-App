@@ -36,10 +36,12 @@ import {
   Plus,
   Receipt,
   Search,
+  Trash2,
   X,
 } from 'lucide-react-native';
 import type { AxiosError } from 'axios';
 import type { RootStackParamList } from '../../../core/navigation/types';
+import { IosConfirmModal } from '../../../core/components/IosConfirmModal';
 import { SkeletonBox } from '../../../core/components/SkeletonBox';
 import { useDebounce } from '../../../core/hooks/useDebounce';
 import { popup } from '../../../core/store/popupStore';
@@ -54,6 +56,7 @@ import {
 import { AuthButton } from '../../auth/components';
 import {
   useCreateExpenseCategory,
+  useDeleteExpenseCategory,
   useInfiniteExpenseCategories,
 } from '../hooks';
 import {
@@ -164,6 +167,13 @@ export function GeneralExpensesScreen() {
   );
   const { mutate: createCategory, isPending: isCreating } =
     useCreateExpenseCategory();
+  const { mutate: deleteCategory, isPending: isDeleting } =
+    useDeleteExpenseCategory();
+  const [deleteTarget, setDeleteTarget] = useState<{
+    _id: string;
+    name: string;
+    expenseCount?: number;
+  } | null>(null);
 
   const categories = useMemo(
     () => data?.pages.flatMap((p) => p.items) ?? [],
@@ -422,11 +432,69 @@ export function GeneralExpensesScreen() {
                 </View>
               </View>
 
-              <ChevronRight size={18} color={colors.textMuted} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <TouchableOpacity
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  activeOpacity={0.7}
+                  disabled={isDeleting}
+                  onPress={() =>
+                    setDeleteTarget({
+                      _id: item._id,
+                      name: item.name,
+                      expenseCount: item.expenseCount,
+                    })
+                  }
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: radius.sm,
+                    backgroundColor: colors.dangerBg,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Trash2 size={15} color={colors.danger} />
+                </TouchableOpacity>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </View>
             </TouchableOpacity>
           )}
         />
       )}
+
+      <IosConfirmModal
+        visible={Boolean(deleteTarget)}
+        title="Delete Category?"
+        message={
+          deleteTarget
+            ? `Delete "${deleteTarget.name}"${
+                (deleteTarget.expenseCount ?? 0) > 0
+                  ? ` and its ${deleteTarget.expenseCount} expense record(s)`
+                  : ''
+              }? This action cannot be undone.`
+            : ''
+        }
+        confirmText="Delete"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          const targetId = deleteTarget._id;
+          setDeleteTarget(null);
+          deleteCategory(targetId, {
+            onSuccess: () => {
+              popup.success('Deleted', 'Expense category deleted.');
+            },
+            onError: (err) => {
+              const axiosErr = err as AxiosError<{ message?: string }>;
+              popup.error(
+                'Delete Failed',
+                axiosErr.response?.data?.message ||
+                  'Unable to delete category.',
+              );
+            },
+          });
+        }}
+      />
 
       {/* Floating Add Category Button */}
       <TouchableOpacity
