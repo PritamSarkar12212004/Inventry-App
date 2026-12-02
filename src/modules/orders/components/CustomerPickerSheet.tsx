@@ -147,6 +147,7 @@ export function CustomerPickerSheet({
 
   const handleOpen = () => {
     Keyboard.dismiss();
+    setSearch(customerName || '');
     setIsSheetOpen(true);
     sheetRef.current?.present();
   };

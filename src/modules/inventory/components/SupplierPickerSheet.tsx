@@ -137,6 +137,7 @@ export function SupplierPickerSheet({
 
   const handleOpen = () => {
     Keyboard.dismiss();
+    setSearch(supplierName || '');
     setIsSheetOpen(true);
     sheetRef.current?.present();
   };

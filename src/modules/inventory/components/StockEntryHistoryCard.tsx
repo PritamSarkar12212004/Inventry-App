@@ -83,7 +83,7 @@ export function StockEntryHistoryCard({
                   isPurchased ? styles.purchasedText : styles.selfText,
                 ]}
               >
-                {isPurchased ? 'External' : 'In-House'}
+                {isPurchased ? 'Purchased' : 'In-House'}
               </Text>
             </View>
           </View>
@@ -117,7 +117,7 @@ export function StockEntryHistoryCard({
 
           {isPurchased ? (
             <>
-              <DetailRow label="Source" value="External (Purchased)" />
+              <DetailRow label="Source" value="Purchased" />
               <DetailRow
                 label="Supplier"
                 value={entry.supplierName || '—'}
@@ -170,7 +170,7 @@ export function StockEntryHistoryCard({
             </>
           ) : (
             <>
-              <DetailRow label="Source" value="In-House (Self Made)" />
+              <DetailRow label="Source" value="In-House" />
               <DetailRow label="Quantity" value={`${qty} ${unit}`} />
               <DetailRow
                 label="Total Cost"
