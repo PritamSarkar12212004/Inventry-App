@@ -21,6 +21,7 @@ import {
 } from 'lucide-react-native';
 import { apiClient } from '../../../core/api';
 import { useRemoteAppConfig } from '../../../core/hooks/useRemoteAppConfig';
+import { useBranding } from '../../../core/hooks/useBranding';
 import { popup } from '../../../core/store/popupStore';
 import {
   colors,
@@ -97,7 +98,9 @@ export function SupportScreen() {
     }
   };
 
-  const supportEmail = branding?.supportEmail?.trim() || 'support@suyukt.in';
+  const brand = useBranding();
+  const supportEmail =
+    branding?.supportEmail?.trim() || brand.supportEmail || 'support@suyukt.in';
   const supportPhone = branding?.supportPhone?.trim() || '';
   const supportWhatsApp = branding?.supportWhatsApp?.trim() || '';
   const websiteUrl = branding?.websiteUrl?.trim() || 'https://billkarta.in';
@@ -117,7 +120,9 @@ export function SupportScreen() {
             <LifeBuoy size={24} color={colors.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.heroTitle}>BillKarta Help &amp; Support</Text>
+            <Text style={styles.heroTitle}>
+              {brand.appName} Help &amp; Support
+            </Text>
             <Text style={styles.heroSub}>
               Reach our team directly or raise a support ticket anytime
             </Text>

@@ -15,6 +15,9 @@ export interface RemoteAppConfig {
   branding?: {
     appName?: string;
     parentCompany?: string;
+    splashLogoUrl?: string;
+    headerLogoUrl?: string;
+    watermarkLogoUrl?: string;
     watermarkText?: string;
     invoiceFooterText?: string;
     supportEmail?: string;

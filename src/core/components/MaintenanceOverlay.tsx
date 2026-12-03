@@ -11,9 +11,11 @@ import {
 import { Mail, Phone, RefreshCw, Wrench } from 'lucide-react-native';
 import { colors, fontSize, fontWeight, radius, spacing } from '../theme';
 import { useRemoteAppConfig } from '../hooks/useRemoteAppConfig';
+import { useBranding } from '../hooks/useBranding';
 
 export function MaintenanceOverlay() {
   const { data: config, isFetching, refetch } = useRemoteAppConfig();
+  const brand = useBranding();
   const visible = Boolean(config?.maintenanceMode);
 
   if (!visible) return null;
@@ -93,7 +95,7 @@ export function MaintenanceOverlay() {
           )}
         </View>
 
-        <Text style={styles.footer}>BillKarta • by Suyukt Technologies</Text>
+        <Text style={styles.footer}>{brand.signature}</Text>
       </View>
     </Modal>
   );

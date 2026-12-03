@@ -26,6 +26,8 @@ import { getApiOrigin } from '../../../core/api';
 import { IosConfirmModal } from '../../../core/components/IosConfirmModal';
 import { SkeletonImage } from '../../../core/components/SkeletonImage';
 import { useRemoteAppConfig } from '../../../core/hooks/useRemoteAppConfig';
+import { useBranding } from '../../../core/hooks/useBranding';
+import { APP_VERSION } from '../../../core/constants/appVersion';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { authStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
@@ -39,6 +41,7 @@ export function AccountScreen() {
   const { data: user } = useMe();
   const { data: business } = useBusinessSettings();
   const { data: remoteConfig } = useRemoteAppConfig();
+  const brand = useBranding();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const isOwner = !user?.role || user.role === 'OWNER';
@@ -210,7 +213,7 @@ export function AccountScreen() {
             <View style={styles.menuInfo}>
               <Text style={styles.menuTitle}>Privacy Policy</Text>
               <Text style={styles.menuSub}>
-                How BillKarta protects your data
+                How {brand.appName} protects your data
               </Text>
             </View>
             <ExternalLink size={16} color={colors.textMuted} />
@@ -258,8 +261,7 @@ export function AccountScreen() {
         </View>
 
         <Text style={styles.versionFooter}>
-          {remoteConfig?.branding?.invoiceFooterText || 'BillKarta by Suyukt'} • v
-          {remoteConfig?.latestVersion || '1.0.1'}
+          {brand.signature} • v{APP_VERSION}
         </Text>
       </ScrollView>
 

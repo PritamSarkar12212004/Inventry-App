@@ -24,6 +24,8 @@ import {
 import { getApiOrigin } from '../../../core/api';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { colors, fontSize, fontWeight, radius, spacing } from '../../../core/theme';
+import { useBranding } from '../../../core/hooks/useBranding';
+import { APP_VERSION } from '../../../core/constants/appVersion';
 import {
   useBusinessSettings,
   useMe,
@@ -49,8 +51,8 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
     );
   }
 
-  const companyName =
-    business?.businessName || user?.name || 'BillKarta';
+    const brand = useBranding();
+  const companyName = business?.businessName || user?.name || brand.appName;
   const email = business?.email || user?.email || '';
   const phone = user?.phone ? `+91 ${user.phone}` : '—';
   const logoUrl = business?.logoUrl
@@ -274,7 +276,9 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.versionFooter}>BillKarta by Suyukt • v1.0.1</Text>
+        <Text style={styles.versionFooter}>
+          {brand.signature} • v{APP_VERSION}
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );

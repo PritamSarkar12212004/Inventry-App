@@ -18,6 +18,7 @@ import { CodePushUpdater } from './src/core/components/CodePushUpdater';
 import { OfflineOverlay } from './src/core/components/OfflineOverlay';
 import { MaintenanceOverlay } from './src/core/components/MaintenanceOverlay';
 import { AnnouncementBanner } from './src/core/components/AnnouncementBanner';
+import { ForceUpdateOverlay } from './src/core/components/ForceUpdateOverlay';
 import { queryClient } from './src/core/util/queryClient';
 
 function App() {
@@ -34,6 +35,7 @@ function App() {
                 <CodePushUpdater />
                 <OfflineOverlay />
                 <MaintenanceOverlay />
+                <ForceUpdateOverlay />
                 <AnnouncementBanner />
               </BottomSheetModalProvider>
             </PaperProvider>
