@@ -42,6 +42,7 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
   const navigation = useNavigation<NavProp>();
   const { data: user, isLoading: isLoadingMe } = useMe();
   const { data: business, isLoading: isLoadingBusiness } = useBusinessSettings();
+  const brand = useBranding();
 
   if ((isLoadingMe && !user) || (isLoadingBusiness && !business)) {
     return (
@@ -51,7 +52,6 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
     );
   }
 
-    const brand = useBranding();
   const companyName = business?.businessName || user?.name || brand.appName;
   const email = business?.email || user?.email || '';
   const phone = user?.phone ? `+91 ${user.phone}` : '—';
