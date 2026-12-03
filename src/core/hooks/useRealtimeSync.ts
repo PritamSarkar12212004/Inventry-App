@@ -60,6 +60,10 @@ export function useRealtimeSync(isAuthenticated: boolean) {
         queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
       });
 
+      socket.on('app:announcement_updated', () => {
+        queryClient.invalidateQueries({ queryKey: ['announcements'] });
+      });
+
       socket.on(
         'app:config_updated',
         (payload?: Partial<RemoteAppConfig>) => {

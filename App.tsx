@@ -17,6 +17,7 @@ import { IosPopupHost } from './src/core/components/IosPopupHost';
 import { CodePushUpdater } from './src/core/components/CodePushUpdater';
 import { OfflineOverlay } from './src/core/components/OfflineOverlay';
 import { MaintenanceOverlay } from './src/core/components/MaintenanceOverlay';
+import { AnnouncementBanner } from './src/core/components/AnnouncementBanner';
 import { queryClient } from './src/core/util/queryClient';
 
 function App() {
@@ -33,6 +34,7 @@ function App() {
                 <CodePushUpdater />
                 <OfflineOverlay />
                 <MaintenanceOverlay />
+                <AnnouncementBanner />
               </BottomSheetModalProvider>
             </PaperProvider>
           </QueryClientProvider>

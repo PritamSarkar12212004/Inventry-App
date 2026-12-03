@@ -43,6 +43,7 @@ import {
 } from '../components/MonthYearPickerModal';
 import { useBusinessAnalytics } from '../hooks';
 import { AnalyticsSkeleton } from '../skeletons';
+import { useRemoteAppConfig } from '../../../core/hooks/useRemoteAppConfig';
 import type { AnalyticsExportType } from '../types';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -96,6 +97,8 @@ function AnalyticsModuleCard({
   onDownload,
   onPress,
 }: AnalyticsModuleCardProps) {
+  const { data: remoteConfig } = useRemoteAppConfig();
+  const canExport = remoteConfig?.featureFlags?.enableExcelExport !== false;
   const isBtnDisabled = !hasData || isDownloading;
   const btnColor = hasData ? accentColor : '#94A3B8';
 
@@ -116,32 +119,34 @@ function AnalyticsModuleCard({
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={[
-            styles.excelBtn,
-            hasData
-              ? { borderColor: `${accentColor}40`, backgroundColor: accentBg }
-              : styles.excelBtnDisabled,
-          ]}
-          activeOpacity={0.75}
-          disabled={isBtnDisabled}
-          onPress={(e) => {
-            e.stopPropagation();
-            if (!hasData) return;
-            onDownload(exportType);
-          }}
-        >
-          {isDownloading ? (
-            <ActivityIndicator size="small" color={accentColor} />
-          ) : (
-            <>
-              <Download size={13} color={btnColor} strokeWidth={2.4} />
-              <Text style={[styles.excelBtnText, { color: btnColor }]}>
-                Excel
-              </Text>
-            </>
-          )}
-        </TouchableOpacity>
+        {canExport ? (
+          <TouchableOpacity
+            style={[
+              styles.excelBtn,
+              hasData
+                ? { borderColor: `${accentColor}40`, backgroundColor: accentBg }
+                : styles.excelBtnDisabled,
+            ]}
+            activeOpacity={0.75}
+            disabled={isBtnDisabled}
+            onPress={(e) => {
+              e.stopPropagation();
+              if (!hasData) return;
+              onDownload(exportType);
+            }}
+          >
+            {isDownloading ? (
+              <ActivityIndicator size="small" color={accentColor} />
+            ) : (
+              <>
+                <Download size={13} color={btnColor} strokeWidth={2.4} />
+                <Text style={[styles.excelBtnText, { color: btnColor }]}>
+                  Excel
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {/* 3 Live KPIs */}
@@ -207,6 +212,9 @@ export function AnalyticsScreen() {
     dateRange?.startDate,
     dateRange?.endDate,
   );
+  const { data: remoteConfig } = useRemoteAppConfig();
+  const excelEnabled =
+    remoteConfig?.featureFlags?.enableExcelExport !== false;
 
   // Place blue-bordered Period Selector in the header right (consistent with app)
   useLayoutEffect(() => {
@@ -395,6 +403,7 @@ export function AnalyticsScreen() {
         }
       >
         {/* 1. Combined Master Excel Download Banner */}
+        {excelEnabled ? (
         <View style={styles.masterBanner}>
           <View style={styles.masterLeft}>
             <View style={styles.masterIconWrap}>
@@ -427,6 +436,7 @@ export function AnalyticsScreen() {
             )}
           </TouchableOpacity>
         </View>
+        ) : null}
 
         {/* 2. Hero Profit & Cashflow Card */}
         <View style={styles.heroCard}>
