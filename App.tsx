@@ -16,6 +16,7 @@ import ErrorFallback from './src/core/layouts/ErrorFallback';
 import { IosPopupHost } from './src/core/components/IosPopupHost';
 import { CodePushUpdater } from './src/core/components/CodePushUpdater';
 import { OfflineOverlay } from './src/core/components/OfflineOverlay';
+import { MaintenanceOverlay } from './src/core/components/MaintenanceOverlay';
 import { queryClient } from './src/core/util/queryClient';
 
 function App() {
@@ -31,6 +32,7 @@ function App() {
                 <IosPopupHost />
                 <CodePushUpdater />
                 <OfflineOverlay />
+                <MaintenanceOverlay />
               </BottomSheetModalProvider>
             </PaperProvider>
           </QueryClientProvider>

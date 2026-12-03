@@ -4,3 +4,4 @@ export { OtpVerifyScreen } from './OtpVerifyScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { ProfileTabScreen } from './ProfileTabScreen';
 export { StaffManagementScreen } from './StaffManagementScreen';
+export { SupportScreen } from './SupportScreen';

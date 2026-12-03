@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -18,6 +18,7 @@ import type { AxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { QrCode, Trash2 } from 'lucide-react-native';
 import type { RootStackParamList } from '../../../core/navigation/types';
+import { useRemoteAppConfig } from '../../../core/hooks/useRemoteAppConfig';
 import { popup } from '../../../core/store/popupStore';
 import { colors, fontSize, fontWeight, radius, spacing } from '../../../core/theme';
 import { AuthButton } from '../../auth/components';
@@ -56,7 +57,16 @@ export function SalesOrderFormScreen({ navigation }: Props) {
 
   const { data: businessSettings, refetch: refetchBusinessSettings } =
     useBusinessSettings();
+  const { data: remoteConfig } = useRemoteAppConfig();
+  const nonGstAllowed =
+    remoteConfig?.featureFlags?.enableNonGstBilling !== false;
   const { mutate: createOrder, isPending } = useCreateSalesOrder();
+
+  useEffect(() => {
+    if (!nonGstAllowed && !includeGst) {
+      setIncludeGst(true);
+    }
+  }, [nonGstAllowed, includeGst]);
 
   useFocusEffect(
     useCallback(() => {
@@ -356,14 +366,20 @@ export function SalesOrderFormScreen({ navigation }: Props) {
             <View style={styles.switchTextWrap}>
               <Text style={styles.switchTitle}>Include GST (18%)</Text>
               <Text style={styles.switchSubtitle}>
-                {includeGst
+                {!nonGstAllowed
+                  ? 'GST billing is mandatory (Non-GST disabled by admin)'
+                  : includeGst
                   ? 'CGST 9% + SGST 9% will be added to invoice'
                   : 'No GST will be added (Non-GST Bill)'}
               </Text>
             </View>
             <Switch
-              value={includeGst}
-              onValueChange={setIncludeGst}
+              value={!nonGstAllowed ? true : includeGst}
+              disabled={!nonGstAllowed}
+              onValueChange={(val) => {
+                if (!nonGstAllowed && !val) return;
+                setIncludeGst(val);
+              }}
               trackColor={{ false: colors.border, true: colors.primary }}
             />
           </View>

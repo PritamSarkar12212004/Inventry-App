@@ -51,6 +51,7 @@ export type RootStackParamList = {
   Profile: undefined;
   EditProfile: undefined;
   Account: undefined;
+  Support: undefined;
   Analytics: undefined;
   Finance: undefined;
   GeneralExpenses: undefined;

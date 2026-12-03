@@ -5,6 +5,10 @@ import { getApiOrigin } from '../api';
 import { secureStorage } from '../storage/secureStorage';
 import { authStore } from '../store/authStore';
 import { popup } from '../store/popupStore';
+import {
+  REMOTE_APP_CONFIG_KEY,
+  type RemoteAppConfig,
+} from './useRemoteAppConfig';
 
 export function useRealtimeSync(isAuthenticated: boolean) {
   const queryClient = useQueryClient();
@@ -50,6 +54,31 @@ export function useRealtimeSync(isAuthenticated: boolean) {
       socket.on('staff:updated', () => {
         queryClient.invalidateQueries({ queryKey: ['auth', 'staff'] });
       });
+
+      socket.on('settings:updated', () => {
+        queryClient.invalidateQueries({ queryKey: ['settings'] });
+        queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+      });
+
+      socket.on(
+        'app:config_updated',
+        (payload?: Partial<RemoteAppConfig>) => {
+          if (payload) {
+            queryClient.setQueryData<RemoteAppConfig>(
+              REMOTE_APP_CONFIG_KEY,
+              (prev) => ({
+                maintenanceMode: false,
+                maintenanceMessage: '',
+                minSupportedVersion: '1.0.0',
+                latestVersion: '1.0.1',
+                ...(prev || {}),
+                ...payload,
+              }),
+            );
+          }
+          queryClient.invalidateQueries({ queryKey: REMOTE_APP_CONFIG_KEY });
+        },
+      );
 
       socket.on(
         'auth:force_logout',

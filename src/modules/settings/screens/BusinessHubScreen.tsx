@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react-native';
 import type { RootStackParamList } from '../../../core/navigation/types';
+import { useRemoteAppConfig } from '../../../core/hooks/useRemoteAppConfig';
 import {
   colors,
   fontSize,
@@ -30,6 +31,8 @@ type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function BusinessHubScreen() {
   const navigation = useNavigation<NavProp>();
+  const { data: remoteConfig } = useRemoteAppConfig();
+  const staffEnabled = remoteConfig?.featureFlags?.enableStaffAccess !== false;
 
   const items = [
     {
@@ -53,13 +56,17 @@ export function BusinessHubScreen() {
       icon: FileText,
       onPress: () => navigation.navigate('SamplePdf'),
     },
-    {
-      key: 'staff',
-      title: 'Staff Access',
-      subtitle: 'Add managers, billing & godown staff by phone',
-      icon: Users,
-      onPress: () => navigation.navigate('StaffManagement'),
-    },
+    ...(staffEnabled
+      ? [
+          {
+            key: 'staff',
+            title: 'Staff Access',
+            subtitle: 'Add managers, billing & godown staff by phone',
+            icon: Users,
+            onPress: () => navigation.navigate('StaffManagement'),
+          },
+        ]
+      : []),
   ];
 
   return (

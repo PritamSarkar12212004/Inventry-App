@@ -14,6 +14,7 @@ import {
   AccountScreen,
   ProfileScreen,
   StaffManagementScreen,
+  SupportScreen,
   useMe,
 } from '../../modules/auth';
 import {
@@ -238,6 +239,11 @@ export default function RootNavigator() {
               name="Account"
               component={AccountScreen}
               options={{ title: 'Account' }}
+            />
+            <RootStack.Screen
+              name="Support"
+              component={SupportScreen}
+              options={{ title: 'Help & Support' }}
             />
             <RootStack.Screen
               name="Finance"

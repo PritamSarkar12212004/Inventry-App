@@ -14,6 +14,7 @@ import {
   Building2,
   ChevronRight,
   ExternalLink,
+  Headphones,
   LogOut,
   Mail,
   Phone,
@@ -24,6 +25,7 @@ import {
 import { getApiOrigin } from '../../../core/api';
 import { IosConfirmModal } from '../../../core/components/IosConfirmModal';
 import { SkeletonImage } from '../../../core/components/SkeletonImage';
+import { useRemoteAppConfig } from '../../../core/hooks/useRemoteAppConfig';
 import type { RootStackParamList } from '../../../core/navigation/types';
 import { authStore } from '../../../core/store/authStore';
 import { popup } from '../../../core/store/popupStore';
@@ -36,6 +38,7 @@ export function AccountScreen() {
   const navigation = useNavigation<NavProp>();
   const { data: user } = useMe();
   const { data: business } = useBusinessSettings();
+  const { data: remoteConfig } = useRemoteAppConfig();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const isOwner = !user?.role || user.role === 'OWNER';
@@ -170,6 +173,29 @@ export function AccountScreen() {
           </>
         ) : null}
 
+        {/* Help & Support */}
+        <Text style={styles.sectionLabel}>HELP &amp; SUPPORT</Text>
+        <View style={styles.menuGroup}>
+          <TouchableOpacity
+            style={styles.menuRow}
+            activeOpacity={0.75}
+            onPress={() => navigation.navigate('Support')}
+          >
+            <View style={styles.iconBox}>
+              <Headphones size={19} color={colors.primary} />
+            </View>
+            <View style={styles.menuInfo}>
+              <Text style={styles.menuTitle}>Help &amp; Support</Text>
+              <Text style={styles.menuSub} numberOfLines={1}>
+                {remoteConfig?.branding?.supportEmail ||
+                  remoteConfig?.branding?.supportPhone ||
+                  'Contact support, WhatsApp & raise tickets'}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+        </View>
+
         {/* Legal & Privacy */}
         <Text style={styles.sectionLabel}>LEGAL &amp; PRIVACY</Text>
         <View style={styles.menuGroup}>
@@ -231,7 +257,10 @@ export function AccountScreen() {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.versionFooter}>BillKarta by Suyukt • v1.0.1</Text>
+        <Text style={styles.versionFooter}>
+          {remoteConfig?.branding?.invoiceFooterText || 'BillKarta by Suyukt'} • v
+          {remoteConfig?.latestVersion || '1.0.1'}
+        </Text>
       </ScrollView>
 
       <IosConfirmModal
