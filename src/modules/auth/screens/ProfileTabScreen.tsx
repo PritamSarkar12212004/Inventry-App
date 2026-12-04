@@ -76,6 +76,7 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
   const handleNavigate = (
     screen:
       | 'Account'
+      | 'EditProfile'
       | 'Analytics'
       | 'Finance'
       | 'BusinessHub'
@@ -92,11 +93,12 @@ export function ProfileTabScreen({ onCloseDrawer }: ProfileTabScreenProps = {}) 
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile Summary Card — Tap to open Account */}
+        {/* Profile Summary Card — Tap to open the profile page (Account is a
+            separate menu row below) */}
         <TouchableOpacity
           style={styles.profileCard}
           activeOpacity={0.8}
-          onPress={() => handleNavigate('Account')}
+          onPress={() => handleNavigate('EditProfile')}
         >
           <View style={styles.avatarWrap}>
             {logoUrl ? (
