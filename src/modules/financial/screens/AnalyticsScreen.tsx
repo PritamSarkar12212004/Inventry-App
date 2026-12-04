@@ -239,6 +239,13 @@ export function AnalyticsScreen() {
   const handleDownload = useCallback(
     async (type: AnalyticsExportType) => {
       if (downloadingType) return;
+      if (!excelEnabled) {
+        Alert.alert(
+          'Excel Disabled',
+          'Excel & BI report downloads are currently disabled by BillKarta.',
+        );
+        return;
+      }
       try {
         setDownloadingType(type);
         const queryParts = [`type=${encodeURIComponent(type)}`];
@@ -274,7 +281,7 @@ export function AnalyticsScreen() {
         setDownloadingType(null);
       }
     },
-    [dateRange?.endDate, dateRange?.startDate, downloadingType, periodLabel],
+    [dateRange?.endDate, dateRange?.startDate, downloadingType, periodLabel, excelEnabled],
   );
 
   // Build Grouped BarChart data (Sales Received vs Total Spend)
